@@ -1,0 +1,2575 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚔ Echoes of the Fallen — Action RPG</title>
+<style>
+/* =====================================================
+   ECHOES OF THE FALLEN — Action RPG
+   Estética: pixel-art escuro, tons âmbar e ardósia
+   Fonte: VT323 (pixel) + Raleway (UI)
+===================================================== */
+@import url('https://fonts.googleapis.com/css2?family=VT323&family=Raleway:wght@300;400;600;700&display=swap');
+
+:root {
+  --bg:        #0b0c10;
+  --bg2:       #13141a;
+  --bg3:       #1c1e28;
+  --border:    #2a2d3a;
+  --amber:     #e8a020;
+  --amber-dim: #7a5010;
+  --amber-glow:#f0c060;
+  --red:       #c0392b;
+  --red-glow:  #e74c3c;
+  --blue:      #2980b9;
+  --blue-glow: #5dade2;
+  --green:     #27ae60;
+  --green-glow:#2ecc71;
+  --purple:    #8e44ad;
+  --purple-glow:#bb8fce;
+  --text:      #d4c9a8;
+  --text-dim:  #706858;
+  --warrior:   #e67e22;
+  --mage:      #8e44ad;
+  --archer:    #27ae60;
+  --tile:      32px;
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+html, body {
+  width:100%; height:100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Raleway', sans-serif;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* ── SCREEN SELECT ─────────────────────────────── */
+#screen-select {
+  position: fixed; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at 50% 40%, #1a1208 0%, #050507 100%);
+  gap: 0;
+  z-index: 200;
+}
+
+.title-wrap { text-align:center; margin-bottom: 48px; }
+
+.game-logo {
+  font-family: 'VT323', monospace;
+  font-size: clamp(36px, 7vw, 80px);
+  color: var(--amber);
+  text-shadow: 0 0 20px rgba(232,160,32,0.6), 0 0 60px rgba(232,160,32,0.2);
+  letter-spacing: 0.06em;
+  animation: logoPulse 3s ease-in-out infinite;
+}
+.game-sub {
+  font-family: 'Raleway', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.4em;
+  color: var(--amber-dim);
+  text-transform: uppercase;
+  margin-top: 6px;
+}
+@keyframes logoPulse {
+  0%,100%{ text-shadow: 0 0 20px rgba(232,160,32,0.6),0 0 60px rgba(232,160,32,0.2); }
+  50%    { text-shadow: 0 0 40px rgba(232,160,32,0.9),0 0 100px rgba(232,160,32,0.4);}
+}
+
+.class-row {
+  display:flex; gap:24px; flex-wrap:wrap;
+  justify-content:center; max-width:940px;
+  padding: 0 16px;
+}
+
+.class-card {
+  width: 270px;
+  background: linear-gradient(160deg,#1a1510,#0f0c08);
+  border: 2px solid #2a2010;
+  border-radius: 6px;
+  padding: 28px 24px 24px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: transform .25s, border-color .25s, box-shadow .25s;
+}
+.class-card::after {
+  content:'';
+  position:absolute; inset:0;
+  background: linear-gradient(160deg, rgba(255,255,255,0.03) 0%, transparent 60%);
+  pointer-events:none;
+}
+.class-card:hover { transform: translateY(-6px); }
+.class-card[data-class="warrior"]:hover {
+  border-color: var(--warrior);
+  box-shadow: 0 12px 40px rgba(230,126,34,0.3);
+}
+.class-card[data-class="mage"]:hover {
+  border-color: var(--mage);
+  box-shadow: 0 12px 40px rgba(142,68,173,0.3);
+}
+.class-card[data-class="archer"]:hover {
+  border-color: var(--archer);
+  box-shadow: 0 12px 40px rgba(39,174,96,0.3);
+}
+
+/* Canvas de preview do personagem */
+.class-preview {
+  width:100%; height:120px;
+  display:flex; align-items:center; justify-content:center;
+  margin-bottom:16px;
+}
+.class-preview canvas { image-rendering: pixelated; }
+
+.class-name {
+  font-family: 'VT323', monospace;
+  font-size: 28px;
+  margin-bottom: 6px;
+}
+.class-card[data-class="warrior"] .class-name { color: var(--warrior); }
+.class-card[data-class="mage"]    .class-name { color: var(--mage); }
+.class-card[data-class="archer"]  .class-name { color: var(--archer); }
+
+.class-desc { font-size: 12px; color: var(--text-dim); line-height:1.6; margin-bottom:16px; }
+
+.class-stats { display:flex; flex-direction:column; gap:6px; }
+.cs-row { display:flex; align-items:center; gap:8px; font-size:11px; }
+.cs-lbl { color:var(--text-dim); width:60px; }
+.cs-bar { flex:1; height:5px; background:#1a1a1a; border-radius:3px; overflow:hidden; }
+.cs-fill { height:100%; border-radius:3px; }
+.fill-hp  { background: linear-gradient(90deg,#8b1a1a,#e74c3c); }
+.fill-atk { background: linear-gradient(90deg,#7a4000,#e67e22); }
+.fill-def { background: linear-gradient(90deg,#1a3a7a,#3498db); }
+.fill-spd { background: linear-gradient(90deg,#1a6a2a,#2ecc71); }
+
+.skills-preview {
+  margin-top:14px;
+  border-top: 1px solid #2a2010;
+  padding-top:12px;
+  display:flex; gap:6px;
+}
+.sp-btn {
+  flex:1; background:#1a1208; border:1px solid #2a2010;
+  border-radius:3px; padding:6px 4px; text-align:center;
+  font-size:10px; color:var(--text-dim);
+}
+.sp-btn .sp-key { font-family:'VT323',monospace; font-size:16px; color:var(--amber); display:block; }
+.sp-btn .sp-name { font-size:9px; line-height:1.2; }
+
+/* ── GAME LAYOUT ────────────────────────────────── */
+#screen-game {
+  display: none;
+  position: fixed; inset: 0;
+}
+#screen-game.active { display: block; }
+
+#game-canvas {
+  position:absolute; inset:0;
+  image-rendering: pixelated;
+  display:block;
+}
+
+/* ── HUD ────────────────────────────────────────── */
+#hud {
+  position:absolute; inset:0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* Top-left: player stats */
+#hud-stats {
+  position:absolute; top:12px; left:12px;
+  background: rgba(11,12,16,0.88);
+  border: 1px solid var(--border);
+  border-radius:6px;
+  padding:12px 16px;
+  min-width:200px;
+  backdrop-filter: blur(4px);
+}
+.hud-class-row {
+  display:flex; align-items:center; gap:8px; margin-bottom:10px;
+}
+.hud-class-icon { font-size:24px; }
+.hud-class-name { font-family:'VT323',monospace; font-size:22px; color:var(--amber); }
+.hud-level { font-size:11px; color:var(--text-dim); margin-left:auto; }
+
+.hud-bar-row { margin-bottom:6px; }
+.hud-bar-label {
+  display:flex; justify-content:space-between;
+  font-size:10px; color:var(--text-dim); margin-bottom:2px;
+}
+.hud-bar-track {
+  height:8px; background:#111; border-radius:4px; overflow:hidden; border:1px solid #222;
+}
+.hud-bar-fill {
+  height:100%; border-radius:4px;
+  transition: width .3s ease;
+}
+.bar-hp-fill  { background: linear-gradient(90deg,#8b1a1a,#e74c3c); }
+.bar-mp-fill  { background: linear-gradient(90deg,#1a3a8b,#5dade2); }
+.bar-xp-fill  { background: linear-gradient(90deg,#7a5010,#e8a020); }
+
+/* Bottom-center: skills */
+#hud-skills {
+  position:absolute; bottom:16px; left:50%; transform:translateX(-50%);
+  display:flex; gap:10px;
+  pointer-events: all;
+}
+.skill-slot {
+  width:60px; height:60px;
+  background: rgba(11,12,16,0.9);
+  border: 2px solid var(--border);
+  border-radius:8px;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  position:relative;
+  transition: border-color .2s;
+  cursor:default;
+}
+.skill-slot.ready  { border-color: var(--amber-dim); }
+.skill-slot.active { border-color: var(--amber); box-shadow: 0 0 12px rgba(232,160,32,0.5); }
+.skill-slot.on-cd  { border-color: #333; }
+.skill-icon { font-size:22px; }
+.skill-key {
+  font-family:'VT323',monospace; font-size:15px; color:var(--amber-dim);
+  position:absolute; top:2px; right:5px;
+}
+.skill-cd-overlay {
+  position:absolute; inset:0; border-radius:6px;
+  background: rgba(0,0,0,0.6);
+  display:flex; align-items:center; justify-content:center;
+  font-family:'VT323',monospace; font-size:20px; color:#fff;
+  opacity:0; pointer-events:none;
+  transition: opacity .2s;
+}
+.skill-slot.on-cd .skill-cd-overlay { opacity:1; }
+.skill-name-tip {
+  position:absolute; bottom:-22px; left:50%; transform:translateX(-50%);
+  font-size:9px; color:var(--text-dim); white-space:nowrap;
+  font-family:'VT323',monospace; font-size:14px;
+}
+
+/* Bottom-left: gold + kills */
+#hud-info {
+  position:absolute; bottom:16px; left:12px;
+  background: rgba(11,12,16,0.88);
+  border:1px solid var(--border); border-radius:6px;
+  padding:10px 14px; font-size:13px;
+  display:flex; flex-direction:column; gap:4px;
+}
+.hud-info-row { display:flex; gap:8px; align-items:center; color:var(--text-dim); }
+.hud-info-val { color:var(--amber); font-family:'VT323',monospace; font-size:18px; }
+
+/* Bottom-right: inventory */
+#hud-inv {
+  position:absolute; bottom:16px; right:12px;
+  background: rgba(11,12,16,0.88);
+  border:1px solid var(--border); border-radius:6px;
+  padding:10px;
+  pointer-events: all;
+}
+.inv-title {
+  font-size:10px; color:var(--text-dim); letter-spacing:.15em;
+  text-transform:uppercase; margin-bottom:8px;
+}
+.inv-grid { display:grid; grid-template-columns:repeat(5,44px); gap:5px; }
+.inv-cell {
+  width:44px; height:44px;
+  background:#111; border:1px solid #2a2010;
+  border-radius:4px; display:flex; align-items:center; justify-content:center;
+  font-size:20px; cursor:pointer; position:relative;
+  transition: border-color .2s, background .2s;
+}
+.inv-cell:hover { border-color:var(--amber-dim); background:#1a1208; }
+.inv-cell.equipped { border-color:var(--amber); box-shadow: inset 0 0 8px rgba(232,160,32,0.15); }
+.inv-badge {
+  position:absolute; bottom:1px; right:2px;
+  font-size:8px; color:var(--amber-dim);
+  font-family:'VT323',monospace; font-size:11px;
+}
+
+/* Top-right: mini log */
+#hud-log {
+  position:absolute; top:12px; right:12px;
+  width:240px;
+  background: rgba(11,12,16,0.78);
+  border:1px solid var(--border); border-radius:6px;
+  padding:8px 10px;
+  max-height:140px; overflow:hidden;
+}
+.log-title { font-size:9px; color:var(--text-dim); letter-spacing:.15em; text-transform:uppercase; margin-bottom:6px; }
+.log-line {
+  font-size:11px; color:var(--text-dim); line-height:1.5;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  animation: logSlide .2s ease;
+}
+@keyframes logSlide { from{opacity:0;transform:translateY(-4px)} to{opacity:1;transform:none} }
+.log-line.lheal  { color:#2ecc71; }
+.log-line.ldmg   { color:#e74c3c; }
+.log-line.llvl   { color:var(--amber); font-weight:600; }
+.log-line.ldrop  { color:#9b59b6; }
+.log-line.lskill { color:#5dade2; }
+
+/* DAMAGE NUMBERS (floating) */
+.dmg-float {
+  position: absolute;
+  font-family: 'VT323', monospace;
+  font-size: 20px;
+  pointer-events: none;
+  z-index: 30;
+  animation: dmgFloat 0.9s ease forwards;
+}
+@keyframes dmgFloat {
+  0%   { opacity:1; transform:translateY(0) scale(1.2); }
+  60%  { opacity:1; transform:translateY(-32px) scale(1); }
+  100% { opacity:0; transform:translateY(-48px) scale(0.8); }
+}
+
+/* LEVEL UP banner */
+#lvl-banner {
+  position:absolute; top:40%; left:50%; transform:translate(-50%,-50%);
+  font-family:'VT323',monospace; font-size:52px;
+  color:var(--amber-glow);
+  text-shadow: 0 0 30px rgba(240,192,96,0.8);
+  pointer-events:none; z-index:50;
+  opacity:0;
+  transition: opacity .3s;
+}
+#lvl-banner.show {
+  animation: lvlPop 2.5s ease forwards;
+}
+@keyframes lvlPop {
+  0%  { opacity:0; transform:translate(-50%,-50%) scale(0.6); }
+  15% { opacity:1; transform:translate(-50%,-50%) scale(1.1); }
+  70% { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  100%{ opacity:0; transform:translate(-50%,-60%) scale(0.9); }
+}
+
+/* GAME OVER */
+#screen-gameover {
+  display:none; position:fixed; inset:0;
+  background: rgba(0,0,0,0.92); z-index:300;
+  align-items:center; justify-content:center; flex-direction:column; gap:20px;
+}
+#screen-gameover.active { display:flex; }
+.go-title {
+  font-family:'VT323',monospace; font-size:80px;
+  color:var(--red-glow);
+  text-shadow: 0 0 40px rgba(231,76,60,0.6);
+  animation: logoPulse 2s ease-in-out infinite;
+}
+.go-stats { font-size:16px; color:var(--text-dim); text-align:center; line-height:2; }
+.btn-restart {
+  font-family:'VT323',monospace; font-size:24px;
+  background:linear-gradient(160deg,#2a1a0a,#1a1008);
+  border:2px solid var(--amber); color:var(--amber);
+  padding:12px 36px; cursor:pointer; border-radius:4px;
+  letter-spacing:.1em; transition:all .2s;
+}
+.btn-restart:hover {
+  background:linear-gradient(160deg,#3a2a12,#2a1c0e);
+  box-shadow: 0 0 20px rgba(232,160,32,0.3);
+}
+
+/* MINIMAP */
+#minimap {
+  position:absolute; bottom:96px; right:12px;
+  width:120px; height:90px;
+  background:rgba(0,0,0,0.8); border:1px solid var(--border);
+  border-radius:4px; overflow:hidden;
+}
+#minimap canvas { display:block; }
+
+/* DASH indicator */
+#dash-indicator {
+  position:absolute; top:12px; left:50%; transform:translateX(-50%);
+  font-family:'VT323',monospace; font-size:16px;
+  background:rgba(11,12,16,0.88); border:1px solid var(--border);
+  border-radius:4px; padding:4px 12px;
+  color:var(--text-dim); display:flex; align-items:center; gap:8px;
+}
+#dash-indicator.ready { color:var(--amber); border-color:var(--amber-dim); }
+.dash-bar { width:60px; height:4px; background:#222; border-radius:2px; overflow:hidden; }
+.dash-fill { height:100%; background:linear-gradient(90deg,#7a5010,#e8a020); width:100%; transition:width .1s linear; }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════════
+     SCREEN 1 — CLASS SELECT
+════════════════════════════════════════════════ -->
+<div id="screen-select">
+  <div class="title-wrap">
+    <div class="game-logo">⚔ ECHOES OF THE FALLEN</div>
+    <div class="game-sub">Escolha seu destino, campeão</div>
+  </div>
+
+  <div class="class-row">
+
+    <!-- WARRIOR -->
+    <div class="class-card" data-class="warrior" onclick="startGame('warrior')">
+      <div class="class-preview"><canvas id="prev-warrior" width="80" height="100"></canvas></div>
+      <div class="class-name">⚔ Guerreiro</div>
+      <div class="class-desc">Campeão da linha de frente. Absorve golpes e destrói com força bruta. Domina qualquer campo de batalha.</div>
+      <div class="class-stats">
+        <div class="cs-row"><span class="cs-lbl">❤ Vida</span>  <div class="cs-bar"><div class="cs-fill fill-hp"  style="width:90%"></div></div></div>
+        <div class="cs-row"><span class="cs-lbl">⚔ Ataque</span><div class="cs-bar"><div class="cs-fill fill-atk" style="width:65%"></div></div></div>
+        <div class="cs-row"><span class="cs-lbl">🛡 Defesa</span><div class="cs-bar"><div class="cs-fill fill-def" style="width:85%"></div></div></div>
+        <div class="cs-row"><span class="cs-lbl">⚡ Veloc.</span><div class="cs-bar"><div class="cs-fill fill-spd" style="width:40%"></div></div></div>
+      </div>
+      <div class="skills-preview">
+        <div class="sp-btn"><span class="sp-key">Q</span><span class="sp-name">Redemoinho</span></div>
+        <div class="sp-btn"><span class="sp-key">E</span><span class="sp-name">Investida</span></div>
+        <div class="sp-btn"><span class="sp-key">R</span><span class="sp-name">Terremoto</span></div>
+      </div>
+    </div>
+
+    <!-- MAGE -->
+    <div class="class-card" data-class="mage" onclick="startGame('mage')">
+      <div class="class-preview"><canvas id="prev-mage" width="80" height="100"></canvas></div>
+      <div class="class-name">🔮 Mago</div>
+      <div class="class-desc">Mestre das artes arcanas. Controla o campo com magia devastadora. Frágil mas letal à distância.</div>
+      <div class="class-stats">
+        <div class="cs-row"><span class="cs-lbl">❤ Vida</span>  <div class="cs-bar"><div class="cs-fill fill-hp"  style="width:45%"></div></div></div>
+        <div class="cs-row"><span class="cs-lbl">⚔ Ataque</span><div class="cs-bar"><div class="cs-fill fill-atk" style="width:95%"></div></div></div>
+        <div class="cs-row"><span class="cs-lbl">🛡 Defesa</span><div class="cs-bar"><div class="cs-fill fill-def" style="width:25%"></div></div></div>
+        <div class="cs-row"><span class="cs-lbl">⚡ Veloc.</span><div class="cs-bar"><div class="cs-fill fill-spd" style="width:65%"></div></div></div>
+      </div>
+      <div class="skills-preview">
+        <div class="sp-btn"><span class="sp-key">Q</span><span class="sp-name">Bola de Fogo</span></div>
+        <div class="sp-btn"><span class="sp-key">E</span><span class="sp-name">Explosão Arc.</span></div>
+        <div class="sp-btn"><span class="sp-key">R</span><span class="sp-name">Raio</span></div>
+      </div>
+    </div>
+
+    <!-- ARCHER -->
+    <div class="class-card" data-class="archer" onclick="startGame('archer')">
+      <div class="class-preview"><canvas id="prev-archer" width="80" height="100"></canvas></div>
+      <div class="class-name">🏹 Arqueiro</div>
+      <div class="class-desc">Caçador ágil e preciso. Destrói inimigos antes de chegarem perto. Mestre do hit-and-run.</div>
+      <div class="class-stats">
+        <div class="cs-row"><span class="cs-lbl">❤ Vida</span>  <div class="cs-bar"><div class="cs-fill fill-hp"  style="width:65%"></div></div></div>
+        <div class="cs-row"><span class="cs-lbl">⚔ Ataque</span><div class="cs-bar"><div class="cs-fill fill-atk" style="width:70%"></div></div></div>
+        <div class="cs-row"><span class="cs-lbl">🛡 Defesa</span><div class="cs-bar"><div class="cs-fill fill-def" style="width:50%"></div></div></div>
+        <div class="cs-row"><span class="cs-lbl">⚡ Veloc.</span><div class="cs-bar"><div class="cs-fill fill-spd" style="width:95%"></div></div></div>
+      </div>
+      <div class="skills-preview">
+        <div class="sp-btn"><span class="sp-key">Q</span><span class="sp-name">Flecha Rápida</span></div>
+        <div class="sp-btn"><span class="sp-key">E</span><span class="sp-name">Multi-Disparo</span></div>
+        <div class="sp-btn"><span class="sp-key">R</span><span class="sp-name">Fl. Explosiva</span></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     SCREEN 2 — GAME
+════════════════════════════════════════════════ -->
+<div id="screen-game">
+  <canvas id="game-canvas"></canvas>
+
+  <!-- HUD -->
+  <div id="hud">
+
+    <!-- STATS (top-left) -->
+    <div id="hud-stats">
+      <div class="hud-class-row">
+        <span class="hud-class-icon" id="hud-icon">⚔️</span>
+        <span class="hud-class-name" id="hud-cname">Guerreiro</span>
+        <span class="hud-level">Nv.<span id="hud-lvl">1</span></span>
+      </div>
+      <div class="hud-bar-row">
+        <div class="hud-bar-label"><span>❤ HP</span><span><span id="hud-hp">150</span>/<span id="hud-mhp">150</span></span></div>
+        <div class="hud-bar-track"><div class="hud-bar-fill bar-hp-fill" id="bar-hp" style="width:100%"></div></div>
+      </div>
+      <div class="hud-bar-row" id="mp-row">
+        <div class="hud-bar-label"><span>💧 MP</span><span><span id="hud-mp">60</span>/<span id="hud-mmp">60</span></span></div>
+        <div class="hud-bar-track"><div class="hud-bar-fill bar-mp-fill" id="bar-mp" style="width:100%"></div></div>
+      </div>
+      <div class="hud-bar-row">
+        <div class="hud-bar-label"><span>✨ XP</span><span><span id="hud-xp">0</span>/<span id="hud-xpn">100</span></span></div>
+        <div class="hud-bar-track"><div class="hud-bar-fill bar-xp-fill" id="bar-xp" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <!-- MINI LOG (top-right) -->
+    <div id="hud-log">
+      <div class="log-title">⚔ diário</div>
+      <div id="log-lines"></div>
+    </div>
+
+    <!-- DASH (top-center) -->
+    <div id="dash-indicator" class="ready">
+      ⚡ DASH <kbd>SHIFT</kbd>
+      <div class="dash-bar"><div class="dash-fill" id="dash-fill"></div></div>
+    </div>
+
+    <!-- SKILLS (bottom-center) -->
+    <div id="hud-skills">
+      <div class="skill-slot ready" id="sk0">
+        <span class="skill-key">Q</span>
+        <span class="skill-icon" id="sk0-icon">💥</span>
+        <div class="skill-cd-overlay" id="sk0-cd">0</div>
+        <span class="skill-name-tip" id="sk0-name">Skill 1</span>
+      </div>
+      <div class="skill-slot ready" id="sk1">
+        <span class="skill-key">E</span>
+        <span class="skill-icon" id="sk1-icon">🌀</span>
+        <div class="skill-cd-overlay" id="sk1-cd">0</div>
+        <span class="skill-name-tip" id="sk1-name">Skill 2</span>
+      </div>
+      <div class="skill-slot ready" id="sk2">
+        <span class="skill-key">R</span>
+        <span class="skill-icon" id="sk2-icon">⚡</span>
+        <div class="skill-cd-overlay" id="sk2-cd">0</div>
+        <span class="skill-name-tip" id="sk2-name">Skill 3</span>
+      </div>
+    </div>
+
+    <!-- BOTTOM LEFT INFO -->
+    <div id="hud-info">
+      <div class="hud-info-row">🪙 Ouro: <span class="hud-info-val" id="hud-gold">0</span></div>
+      <div class="hud-info-row">💀 Mortos: <span class="hud-info-val" id="hud-kills">0</span></div>
+      <div class="hud-info-row">⚔ ATK: <span class="hud-info-val" id="hud-atk">10</span>
+        &nbsp; 🛡 DEF: <span class="hud-info-val" id="hud-def">5</span></div>
+    </div>
+
+    <!-- INVENTORY (bottom-right) -->
+    <div id="hud-inv">
+      <div class="inv-title">🎒 inventário</div>
+      <div class="inv-grid" id="inv-grid"></div>
+    </div>
+
+    <!-- MINIMAP -->
+    <div id="minimap"><canvas id="mm-canvas" width="120" height="90"></canvas></div>
+
+    <!-- LEVEL UP BANNER -->
+    <div id="lvl-banner">⬆ LEVEL UP!</div>
+
+  </div><!-- /hud -->
+</div>
+
+<!-- GAME OVER -->
+<div id="screen-gameover">
+  <div class="go-title">☠ GAME OVER</div>
+  <div class="go-stats" id="go-stats"></div>
+  <button class="btn-restart" onclick="location.reload()">↩ RECOMEÇAR</button>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+//   ECHOES OF THE FALLEN — Motor do Jogo
+//   Arquitetura: Canvas 2D, requestAnimationFrame, sem frameworks
+//   Seções: Constantes → Mapa → Inimigos → Jogador → Skills →
+//           Loot → Combate → Renderização → UI → Loop
+// ═══════════════════════════════════════════════════════════════
+
+// ─────────────────────────────────────────────────────────
+// § 1. CONSTANTES E CONFIGURAÇÕES
+// ─────────────────────────────────────────────────────────
+const T = 40;          // tamanho do tile em pixels
+const MAP_W = 50;      // tiles de largura
+const MAP_H = 40;      // tiles de altura
+const WORLD_W = MAP_W * T;
+const WORLD_H = MAP_H * T;
+
+// Tipos de tile
+const TILE = { FLOOR:0, WALL:1, WATER:2, GRASS:3, PATH:4, DEEP_WALL:5 };
+
+// Paleta de cores para tiles
+const TILE_COLOR = {
+  [TILE.FLOOR]:     ['#1a1810','#1c1a12','#181610'],
+  [TILE.WALL]:      ['#0a0906','#0c0b08','#080705'],
+  [TILE.WATER]:     ['#0a1420','#0c1825','#0a121c'],
+  [TILE.GRASS]:     ['#0f1a0a','#111e0c','#0d160a'],
+  [TILE.PATH]:      ['#2a2418','#28221a','#2c2618'],
+  [TILE.DEEP_WALL]: ['#060504','#070605','#050403'],
+};
+
+// ─────────────────────────────────────────────────────────
+// § 2. DEFINIÇÃO DAS CLASSES
+// ─────────────────────────────────────────────────────────
+const CLASS_DEF = {
+  warrior: {
+    name:'Guerreiro', icon:'⚔', color:'#e67e22', secondColor:'#c0392b',
+    hp:160, mp:30, atk:16, def:10, spd:130, atkRange:44, atkSpeed:800,
+    critChance:0.08, critMult:1.8,
+    skills:[
+      { id:'whirl',  name:'Redemoinho', icon:'🌀', key:'Q', cd:4000,  mpCost:10, range:80,
+        desc:'Dano em área ao redor', color:'#e67e22',
+        use:(p,world)=>skillWhirlwind(p,world) },
+      { id:'charge', name:'Investida',  icon:'⚡', key:'E', cd:6000,  mpCost:15, range:0,
+        desc:'Avança destruindo tudo', color:'#c0392b',
+        use:(p,world)=>skillCharge(p,world) },
+      { id:'quake',  name:'Terremoto',  icon:'💢', key:'R', cd:10000, mpCost:20, range:120,
+        desc:'Abala o chão causando dano massivo', color:'#d35400',
+        use:(p,world)=>skillQuake(p,world) },
+    ]
+  },
+  mage: {
+    name:'Mago', icon:'🔮', color:'#8e44ad', secondColor:'#5dade2',
+    hp:90, mp:100, atk:22, def:4, spd:150, atkRange:180, atkSpeed:1200,
+    critChance:0.15, critMult:2.2,
+    skills:[
+      { id:'fireball', name:'Bola de Fogo', icon:'🔥', key:'Q', cd:3000,  mpCost:20, range:200,
+        desc:'Projétil que explode ao colidir', color:'#e74c3c',
+        use:(p,world)=>skillFireball(p,world) },
+      { id:'nova',     name:'Explosão Arc.',icon:'💥', key:'E', cd:7000,  mpCost:30, range:150,
+        desc:'Explosão arcana ao redor', color:'#9b59b6',
+        use:(p,world)=>skillNova(p,world) },
+      { id:'lightning',name:'Raio',         icon:'⚡', key:'R', cd:5000,  mpCost:25, range:250,
+        desc:'Raio que salta entre inimigos', color:'#f0e040',
+        use:(p,world)=>skillLightning(p,world) },
+    ]
+  },
+  archer: {
+    name:'Arqueiro', icon:'🏹', color:'#27ae60', secondColor:'#2ecc71',
+    hp:115, mp:55, atk:18, def:6, spd:175, atkRange:160, atkSpeed:700,
+    critChance:0.20, critMult:2.5,
+    skills:[
+      { id:'swift',   name:'Flecha Rápida',  icon:'➡', key:'Q', cd:2000,  mpCost:8,  range:220,
+        desc:'Flecha perfurante ultrarrápida', color:'#2ecc71',
+        use:(p,world)=>skillSwiftArrow(p,world) },
+      { id:'multi',   name:'Multi-Disparo',  icon:'🎯', key:'E', cd:5000,  mpCost:18, range:180,
+        desc:'5 flechas em leque', color:'#27ae60',
+        use:(p,world)=>skillMultishot(p,world) },
+      { id:'bomb',    name:'Fl. Explosiva',  icon:'💣', key:'R', cd:8000,  mpCost:25, range:200,
+        desc:'Flecha que explode em área', color:'#e67e22',
+        use:(p,world)=>skillBombArrow(p,world) },
+    ]
+  }
+};
+
+// ─────────────────────────────────────────────────────────
+// § 3. DEFINIÇÃO DE INIMIGOS
+// ─────────────────────────────────────────────────────────
+const ENEMY_DEF = [
+  {
+    id:'slime', name:'Slime', color:'#2ecc71', glowColor:'rgba(46,204,113,0.4)',
+    hp:28, atk:6, def:1, spd:60, xp:15, atkRange:28, atkSpeed:1500,
+    goldRange:[1,5], size:14,
+    drawFn: drawSlime,
+    drops:[{id:'potion',chance:.35}],
+    minLevel:1,
+  },
+  {
+    id:'goblin', name:'Goblin', color:'#f39c12', glowColor:'rgba(243,156,18,0.4)',
+    hp:45, atk:10, def:3, spd:95, xp:28, atkRange:30, atkSpeed:1200,
+    goldRange:[3,10], size:16,
+    drawFn: drawGoblin,
+    drops:[{id:'potion',chance:.25},{id:'old_sword',chance:.1}],
+    minLevel:1,
+  },
+  {
+    id:'skeleton', name:'Esqueleto', color:'#bdc3c7', glowColor:'rgba(189,195,199,0.4)',
+    hp:65, atk:14, def:5, spd:80, xp:42, atkRange:32, atkSpeed:1400,
+    goldRange:[5,15], size:17,
+    drawFn: drawSkeleton,
+    drops:[{id:'potion',chance:.2},{id:'shield',chance:.1}],
+    minLevel:1,
+  },
+  {
+    id:'orc', name:'Orc', color:'#e74c3c', glowColor:'rgba(231,76,60,0.4)',
+    hp:110, atk:20, def:8, spd:75, xp:70, atkRange:35, atkSpeed:1600,
+    goldRange:[10,22], size:20,
+    drawFn: drawOrc,
+    drops:[{id:'big_potion',chance:.3},{id:'steel_sword',chance:.15}],
+    minLevel:2,
+  },
+  {
+    id:'troll', name:'Troll', color:'#d35400', glowColor:'rgba(211,84,0,0.5)',
+    hp:200, atk:28, def:12, spd:55, xp:120, atkRange:40, atkSpeed:2000,
+    goldRange:[18,35], size:24,
+    drawFn: drawTroll,
+    drops:[{id:'big_potion',chance:.4},{id:'troll_club',chance:.2}],
+    minLevel:3,
+  },
+  {
+    id:'boss', name:'▲ BOSS DRAGÃO ▲', color:'#c0392b', glowColor:'rgba(192,57,43,0.7)',
+    hp:500, atk:40, def:18, spd:70, xp:400, atkRange:50, atkSpeed:1800,
+    goldRange:[60,120], size:30,
+    drawFn: drawBoss,
+    drops:[{id:'dragon_sword',chance:.8},{id:'big_potion',chance:1}],
+    minLevel:5, isBoss:true,
+  },
+];
+
+// ─────────────────────────────────────────────────────────
+// § 4. ITENS
+// ─────────────────────────────────────────────────────────
+const ITEM_DB = {
+  potion:      {name:'Poção de Vida',    icon:'🧪', type:'consumable', effect:{hp:35},   desc:'+35 HP'},
+  big_potion:  {name:'Poção Grande',     icon:'⚗️',  type:'consumable', effect:{hp:90},   desc:'+90 HP'},
+  old_sword:   {name:'Espada Velha',     icon:'🗡️',  type:'weapon',     effect:{atk:4},   desc:'+4 ATK'},
+  steel_sword: {name:'Espada de Aço',    icon:'⚔️',  type:'weapon',     effect:{atk:10},  desc:'+10 ATK'},
+  troll_club:  {name:'Clava do Troll',   icon:'🪓',  type:'weapon',     effect:{atk:16},  desc:'+16 ATK'},
+  dragon_sword:{name:'Lâmina do Dragão', icon:'🔥',  type:'weapon',     effect:{atk:25},  desc:'+25 ATK'},
+  shield:      {name:'Escudo de Ferro',  icon:'🛡️',  type:'armor',      effect:{def:6},   desc:'+6 DEF'},
+  venom_bow:   {name:'Arco Venenoso',    icon:'🏹',  type:'weapon',     effect:{atk:12},  desc:'+12 ATK'},
+};
+
+// ─────────────────────────────────────────────────────────
+// § 5. ESTADO GLOBAL DO JOGO
+// ─────────────────────────────────────────────────────────
+let canvas, ctx, mmCanvas, mmCtx;
+let W, H; // canvas dimensions
+
+let gameState = 'select'; // 'select' | 'playing' | 'dead'
+let lastTime = 0;
+let kills = 0;
+let respawnTimer = 0;
+const RESPAWN_INTERVAL = 8000;
+
+// Câmera
+let cam = {x:0, y:0};
+
+// Teclado
+const keys = {};
+
+// Mapa
+let mapTiles = [];
+let mapDecor = []; // decoração visual (não afeta colisão)
+
+// Entidades
+let player = null;
+let enemies = [];
+let projectiles = [];
+let particles = [];
+let lootItems = [];
+
+// ─────────────────────────────────────────────────────────
+// § 6. GERADOR DE MAPA
+// ─────────────────────────────────────────────────────────
+function generateMap() {
+  mapTiles = [];
+  mapDecor = [];
+
+  // Inicializa tudo como WALL
+  for (let y = 0; y < MAP_H; y++) {
+    mapTiles[y] = [];
+    for (let x = 0; x < MAP_W; x++) {
+      mapTiles[y][x] = TILE.WALL;
+    }
+  }
+
+  // BSP para gerar salas conectadas
+  const rooms = [];
+  function carveRoom(rx, ry, rw, rh) {
+    for (let y = ry; y < ry+rh; y++)
+      for (let x = rx; x < rx+rw; x++)
+        if (y > 0 && y < MAP_H-1 && x > 0 && x < MAP_W-1)
+          mapTiles[y][x] = TILE.FLOOR;
+    rooms.push({cx: rx + Math.floor(rw/2), cy: ry + Math.floor(rh/2)});
+  }
+
+  function carveCorridor(x1,y1,x2,y2) {
+    let x = x1, y = y1;
+    while (x !== x2) {
+      if (y > 0 && y < MAP_H-1 && x > 0 && x < MAP_W-1) mapTiles[y][x] = TILE.PATH;
+      x += x < x2 ? 1 : -1;
+    }
+    while (y !== y2) {
+      if (y > 0 && y < MAP_H-1 && x > 0 && x < MAP_W-1) mapTiles[y][x] = TILE.PATH;
+      y += y < y2 ? 1 : -1;
+    }
+  }
+
+  // Salas fixas bem distribuídas
+  const roomData = [
+    [2,2,10,8],   [14,2,10,7],  [27,2,12,8],  [40,2,8,8],
+    [2,13,8,8],   [12,12,14,10],[29,12,10,9],  [41,12,7,8],
+    [2,24,12,8],  [16,23,10,9], [28,23,12,8],  [42,24,6,7],
+    [3,34,8,5],   [13,33,12,6], [27,33,10,6],  [39,33,9,6],
+    [7,7,6,5],    [22,8,5,4],   [35,18,7,5],   [10,28,8,5],
+  ];
+
+  roomData.forEach(r => carveRoom(...r));
+
+  // Conecta salas sequencialmente + aleatoriamente
+  for (let i = 0; i < rooms.length - 1; i++) {
+    carveCorridor(rooms[i].cx, rooms[i].cy, rooms[i+1].cx, rooms[i+1].cy);
+  }
+  // Conexões extras para mais rotas
+  for (let i = 0; i < rooms.length; i++) {
+    const j = (i + 3) % rooms.length;
+    carveCorridor(rooms[i].cx, rooms[i].cy, rooms[j].cx, rooms[j].cy);
+  }
+
+  // Adiciona alguns tiles de grama e água decorativos
+  for (let y = 1; y < MAP_H-1; y++) {
+    for (let x = 1; x < MAP_W-1; x++) {
+      if (mapTiles[y][x] === TILE.FLOOR && Math.random() < 0.06) {
+        mapTiles[y][x] = TILE.GRASS;
+      }
+      // Lagos pequenos
+      if (mapTiles[y][x] === TILE.WALL && Math.random() < 0.005) {
+        // Cria um pequeno lago
+        for (let dy=-1;dy<=1;dy++) for (let dx=-1;dx<=1;dx++) {
+          const nx=x+dx, ny=y+dy;
+          if (ny>0&&ny<MAP_H-1&&nx>0&&nx<MAP_W-1&&Math.random()<0.7)
+            mapTiles[ny][nx] = TILE.WATER;
+        }
+      }
+    }
+  }
+
+  // Decoração (pedras, plantas, tochas — só visual)
+  for (let y = 1; y < MAP_H-1; y++) {
+    for (let x = 1; x < MAP_W-1; x++) {
+      const t = mapTiles[y][x];
+      if (t === TILE.FLOOR || t === TILE.GRASS) {
+        if (Math.random() < 0.04) mapDecor.push({x:x*T+Math.random()*24, y:y*T+Math.random()*24, type:'stone'});
+        if (Math.random() < 0.03 && t===TILE.GRASS) mapDecor.push({x:x*T+Math.random()*24, y:y*T+Math.random()*24, type:'plant'});
+      }
+      if (t === TILE.WALL && Math.random() < 0.015) {
+        // Tocha nas paredes
+        mapDecor.push({x:x*T+16, y:y*T+20, type:'torch', flicker:Math.random()*Math.PI*2});
+      }
+    }
+  }
+
+  // Garante área de spawn limpa
+  for (let dy=-3;dy<=3;dy++) for (let dx=-3;dx<=3;dx++) {
+    const tx=3+dx, ty=3+dy;
+    if (tx>0&&tx<MAP_W-1&&ty>0&&ty<MAP_H-1) mapTiles[ty][tx] = TILE.FLOOR;
+  }
+}
+
+function isSolid(wx, wy) {
+  const tx = Math.floor(wx / T), ty = Math.floor(wy / T);
+  if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return true;
+  const t = mapTiles[ty][tx];
+  return t === TILE.WALL || t === TILE.DEEP_WALL || t === TILE.WATER;
+}
+
+function isWalkable(wx, wy) { return !isSolid(wx, wy); }
+
+// Encontra posição livre no mapa
+function findFreePos(minDist = 0, fromX = 0, fromY = 0) {
+  for (let tries = 0; tries < 300; tries++) {
+    const x = (1 + Math.floor(Math.random() * (MAP_W-2))) * T + T/2;
+    const y = (1 + Math.floor(Math.random() * (MAP_H-2))) * T + T/2;
+    const t = mapTiles[Math.floor(y/T)][Math.floor(x/T)];
+    if (t === TILE.FLOOR || t === TILE.PATH || t === TILE.GRASS) {
+      const d = Math.hypot(x-fromX, y-fromY);
+      if (d >= minDist) return {x, y};
+    }
+  }
+  return {x: 4*T, y: 4*T};
+}
+
+// ─────────────────────────────────────────────────────────
+// § 7. CRIAÇÃO DO JOGADOR
+// ─────────────────────────────────────────────────────────
+function createPlayer(classId) {
+  const def = CLASS_DEF[classId];
+  return {
+    classId, ...def,
+    x: 3.5*T, y: 3.5*T,
+    maxHp: def.hp, hp: def.hp,
+    maxMp: def.mp, mp: def.mp,
+    baseAtk: def.atk, atk: def.atk,
+    baseDef: def.def, def: def.def,
+    level:1, xp:0, xpNext:100,
+    gold:0,
+    kills:0,
+    inventory:[],
+    equippedWeapon:null, equippedArmor:null,
+    vx:0, vy:0,
+    facing:{x:1,y:0},  // direção que o personagem olha
+    atkTimer:0,        // timer para próximo ataque automático
+    dashTimer:0,       // cooldown do dash
+    dashMaxCd:3000,
+    isDashing:false,
+    dashDuration:0,
+    dashDirX:0, dashDirY:0,
+    skillCds:[0,0,0],  // cooldowns das 3 skills
+    // Efeitos visuais
+    hitFlash:0,        // frames de flash ao tomar dano
+    deathParticle:false,
+    isAlive:true,
+  };
+}
+
+// ─────────────────────────────────────────────────────────
+// § 8. CRIAÇÃO DE INIMIGOS
+// ─────────────────────────────────────────────────────────
+function spawnEnemy(forceBoss = false) {
+  const available = forceBoss
+    ? [ENEMY_DEF.find(e=>e.id==='boss')]
+    : ENEMY_DEF.filter(e => !e.isBoss && e.minLevel <= player.level + 1);
+
+  const def = available[Math.floor(Math.random() * available.length)];
+  const scale = 1 + (player.level - 1) * 0.08;
+  const pos = findFreePos(T * 8, player.x, player.y);
+
+  return {
+    ...def,
+    id: def.id + '_' + Date.now() + Math.random(),
+    defId: def.id,
+    x: pos.x, y: pos.y,
+    maxHp: Math.floor(def.hp * scale),
+    hp:    Math.floor(def.hp * scale),
+    atk:   Math.floor(def.atk * scale),
+    vx:0, vy:0,
+    atkTimer:0,
+    aggroRange: 180,
+    isAlive:true,
+    hitFlash:0,
+    deathTimer:0,
+    roamTimer:0,
+    roamDX:0, roamDY:0,
+    spawnX: pos.x, spawnY: pos.y,
+  };
+}
+
+function spawnInitialEnemies() {
+  enemies = [];
+  const count = 14 + player.level * 2;
+  for (let i = 0; i < count; i++) enemies.push(spawnEnemy());
+  // Spawna um boss na área distante
+  if (player.level >= 1) enemies.push(spawnEnemy(true));
+}
+
+// ─────────────────────────────────────────────────────────
+// § 9. INÍCIO DO JOGO
+// ─────────────────────────────────────────────────────────
+function startGame(classId) {
+  document.getElementById('screen-select').style.display = 'none';
+  document.getElementById('screen-game').classList.add('active');
+
+  canvas   = document.getElementById('game-canvas');
+  mmCanvas = document.getElementById('mm-canvas');
+  ctx      = canvas.getContext('2d');
+  mmCtx    = mmCanvas.getContext('2d');
+
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  generateMap();
+  player = createPlayer(classId);
+  spawnInitialEnemies();
+  updateHUD();
+  renderInventory();
+  renderSkillsHUD();
+
+  gameState = 'playing';
+  lastTime = performance.now();
+  requestAnimationFrame(gameLoop);
+
+  addLog(`⚔ ${CLASS_DEF[classId].name} desperta no Mundo das Sombras!`, 'llvl');
+  addLog('WASD = mover | SHIFT = dash | Q/E/R = skills', '');
+}
+
+function resizeCanvas() {
+  if (!canvas) return;
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width  = W;
+  canvas.height = H;
+}
+
+// ─────────────────────────────────────────────────────────
+// § 10. LOOP PRINCIPAL
+// ─────────────────────────────────────────────────────────
+function gameLoop(ts) {
+  const dt = Math.min(ts - lastTime, 50); // cap 50ms to prevent spiral
+  lastTime = ts;
+
+  if (gameState === 'playing') {
+    update(dt);
+    render();
+  }
+
+  requestAnimationFrame(gameLoop);
+}
+
+// ─────────────────────────────────────────────────────────
+// § 11. UPDATE — LÓGICA DO JOGO
+// ─────────────────────────────────────────────────────────
+function update(dt) {
+  updatePlayer(dt);
+  updateEnemies(dt);
+  updateProjectiles(dt);
+  updateParticles(dt);
+  updateLoot(dt);
+  updateSkillCDs(dt);
+  updateRespawn(dt);
+  updateCamera();
+  updateMinimapCanvas();
+  updateHUD();
+}
+
+// ── PLAYER UPDATE ──
+function updatePlayer(dt) {
+  const p = player;
+  if (!p.isAlive) return;
+
+  // Decrementa timers
+  p.atkTimer    = Math.max(0, p.atkTimer - dt);
+  p.dashTimer   = Math.max(0, p.dashTimer - dt);
+  if (p.hitFlash > 0) p.hitFlash -= dt;
+
+  // MP regen lento
+  p.mp = Math.min(p.maxMp, p.mp + dt * 0.004);
+
+  // Dash update
+  if (p.isDashing) {
+    p.dashDuration -= dt;
+    if (p.dashDuration <= 0) p.isDashing = false;
+    else {
+      const dspd = 600;
+      moveEntity(p, p.dashDirX * dspd * dt/1000, p.dashDirY * dspd * dt/1000);
+      return; // skip normal movement during dash
+    }
+  }
+
+  // Lê input
+  let mx = 0, my = 0;
+  if (keys['w'] || keys['ArrowUp'])    my -= 1;
+  if (keys['s'] || keys['ArrowDown'])  my += 1;
+  if (keys['a'] || keys['ArrowLeft'])  mx -= 1;
+  if (keys['d'] || keys['ArrowRight']) mx += 1;
+
+  if (mx !== 0 && my !== 0) { mx *= 0.707; my *= 0.707; }
+
+  if (mx !== 0 || my !== 0) {
+    p.facing.x = mx; p.facing.y = my;
+  }
+
+  const moveSpd = p.spd * dt / 1000;
+  moveEntity(p, mx * moveSpd, my * moveSpd);
+
+  // Auto-ataque: encontra inimigo mais próximo no alcance
+  if (p.atkTimer <= 0) {
+    autoAttack(p);
+  }
+
+  // Coleta loot próximo
+  for (let i = lootItems.length - 1; i >= 0; i--) {
+    const loot = lootItems[i];
+    if (Math.hypot(loot.x - p.x, loot.y - p.y) < 28) {
+      collectLoot(loot);
+      lootItems.splice(i, 1);
+    }
+  }
+}
+
+// ── MOVER ENTIDADE COM COLISÃO ──
+function moveEntity(e, dx, dy) {
+  const r = e.size || 12;
+
+  // Move X
+  const nx = e.x + dx;
+  if (!isSolid(nx - r, e.y) && !isSolid(nx + r, e.y) &&
+      !isSolid(nx - r, e.y - r*0.5) && !isSolid(nx + r, e.y - r*0.5)) {
+    e.x = nx;
+  }
+
+  // Move Y
+  const ny = e.y + dy;
+  if (!isSolid(e.x - r, ny) && !isSolid(e.x + r, ny) &&
+      !isSolid(e.x - r, ny + r*0.5) && !isSolid(e.x + r, ny + r*0.5)) {
+    e.y = ny;
+  }
+
+  // Limites do mundo
+  e.x = Math.max(r, Math.min(WORLD_W - r, e.x));
+  e.y = Math.max(r, Math.min(WORLD_H - r, e.y));
+}
+
+// ── AUTO-ATAQUE ──
+function autoAttack(p) {
+  let closest = null, closestDist = p.atkRange;
+  for (const e of enemies) {
+    if (!e.isAlive) continue;
+    const d = Math.hypot(e.x - p.x, e.y - p.y);
+    if (d < closestDist) { closestDist = d; closest = e; }
+  }
+  if (!closest) return;
+
+  p.atkTimer = p.atkSpeed;
+
+  // Calcula dano
+  let dmg = Math.floor(p.atk * (0.85 + Math.random() * 0.3));
+  const isCrit = Math.random() < p.critChance;
+  if (isCrit) dmg = Math.floor(dmg * p.critMult);
+  dmg = Math.max(1, dmg - Math.floor(closest.def * 0.4));
+
+  // Para mago/arqueiro: dispara projétil
+  if (p.classId === 'mage' || p.classId === 'archer') {
+    fireProjectile(p.x, p.y, closest.x, closest.y, dmg, p.color, p.classId, null, isCrit, closest);
+  } else {
+    // Guerreiro: dano direto com efeito
+    applyDamageToEnemy(closest, dmg, isCrit);
+    spawnHitParticles(closest.x, closest.y, p.color, 4);
+  }
+
+  // Atualiza direção do personagem para o alvo
+  const dx = closest.x - p.x, dy = closest.y - p.y;
+  const len = Math.hypot(dx, dy);
+  if (len > 0) { p.facing.x = dx/len; p.facing.y = dy/len; }
+}
+
+// ── ENEMIES UPDATE ──
+function updateEnemies(dt) {
+  for (const e of enemies) {
+    if (!e.isAlive) {
+      e.deathTimer -= dt;
+      continue;
+    }
+    if (e.hitFlash > 0) e.hitFlash -= dt;
+
+    const p = player;
+    const dist = Math.hypot(e.x - p.x, e.y - p.y);
+
+    if (dist < e.aggroRange && p.isAlive) {
+      // Perseguição
+      const dx = p.x - e.x, dy = p.y - e.y;
+      const len = Math.hypot(dx, dy);
+      const spd = e.spd * dt / 1000;
+      moveEntity(e, (dx/len) * spd, (dy/len) * spd);
+
+      // Ataque ao jogador
+      e.atkTimer = Math.max(0, e.atkTimer - dt);
+      if (e.atkTimer <= 0 && dist < e.atkRange + 10) {
+        e.atkTimer = e.atkSpeed;
+        let dmg = Math.floor(e.atk * (0.8 + Math.random()*0.4));
+        dmg = Math.max(1, dmg - Math.floor(p.def * 0.5));
+        if (p.isAlive) {
+          p.hp -= dmg;
+          p.hitFlash = 200;
+          spawnDmgNumber(p.x, p.y - 20, dmg, '#e74c3c');
+          if (p.hp <= 0) { p.hp = 0; triggerGameOver(); }
+        }
+      }
+    } else {
+      // Patrulha aleatória
+      e.roamTimer -= dt;
+      if (e.roamTimer <= 0) {
+        e.roamTimer = 1000 + Math.random()*2000;
+        const angle = Math.random() * Math.PI * 2;
+        e.roamDX = Math.cos(angle);
+        e.roamDY = Math.sin(angle);
+      }
+      if (Math.random() < 0.5) {
+        moveEntity(e, e.roamDX * e.spd * 0.4 * dt/1000, e.roamDY * e.spd * 0.4 * dt/1000);
+      }
+    }
+  }
+}
+
+// ── PROJECTILES UPDATE ──
+function updateProjectiles(dt) {
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    const pr = projectiles[i];
+    pr.life -= dt;
+    pr.x += pr.vx * dt / 1000;
+    pr.y += pr.vy * dt / 1000;
+
+    // Verificação de colisão
+    if (isSolid(pr.x, pr.y)) { explodeProjectile(pr); projectiles.splice(i,1); continue; }
+    if (pr.life <= 0)         { projectiles.splice(i,1); continue; }
+
+    // Colisão com inimigo
+    if (pr.targetEnemy) {
+      if (pr.targetEnemy.isAlive) {
+        const d = Math.hypot(pr.x - pr.targetEnemy.x, pr.y - pr.targetEnemy.y);
+        if (d < pr.targetEnemy.size + pr.radius) {
+          applyDamageToEnemy(pr.targetEnemy, pr.dmg, pr.isCrit);
+          spawnHitParticles(pr.x, pr.y, pr.color, 6);
+          if (pr.aoeRadius > 0) aoeExplosion(pr.x, pr.y, pr.aoeRadius, pr.dmg * 0.6, pr.color);
+          projectiles.splice(i,1); continue;
+        }
+      }
+    } else {
+      // Colide com qualquer inimigo
+      for (const e of enemies) {
+        if (!e.isAlive) continue;
+        if (Math.hypot(pr.x - e.x, pr.y - e.y) < e.size + pr.radius) {
+          applyDamageToEnemy(e, pr.dmg, pr.isCrit);
+          spawnHitParticles(pr.x, pr.y, pr.color, 6);
+          if (pr.aoeRadius > 0) aoeExplosion(pr.x, pr.y, pr.aoeRadius, pr.dmg * 0.6, pr.color);
+          if (!pr.piercing) { projectiles.splice(i,1); break; }
+        }
+      }
+    }
+  }
+}
+
+function fireProjectile(ox, oy, tx, ty, dmg, color, type, target=null, isCrit=false, targetRef=null) {
+  const dx = tx - ox, dy = ty - oy;
+  const len = Math.hypot(dx, dy);
+  const speed = type === 'archer' ? 480 : 340;
+  const radius = type === 'archer' ? 5 : 8;
+  projectiles.push({
+    x:ox, y:oy, vx:(dx/len)*speed, vy:(dy/len)*speed,
+    dmg, color, isCrit, radius,
+    life: 2000, aoeRadius: 0, piercing: false,
+    targetEnemy: targetRef
+  });
+}
+
+function explodeProjectile(pr) {
+  spawnHitParticles(pr.x, pr.y, pr.color, 8);
+}
+
+function aoeExplosion(x, y, radius, dmg, color) {
+  for (const e of enemies) {
+    if (!e.isAlive) continue;
+    if (Math.hypot(e.x - x, e.y - y) < radius) {
+      applyDamageToEnemy(e, Math.floor(dmg), false);
+    }
+  }
+  // Visual
+  particles.push({type:'explosion', x, y, r:radius, life:400, maxLife:400, color});
+}
+
+// ── DAMAGE TO ENEMY ──
+function applyDamageToEnemy(e, dmg, isCrit) {
+  if (!e.isAlive) return;
+  e.hp -= dmg;
+  e.hitFlash = 150;
+  spawnDmgNumber(e.x, e.y - e.size - 4, dmg, isCrit ? '#f0e040' : '#e74c3c');
+
+  if (e.hp <= 0) {
+    e.hp = 0;
+    killEnemy(e);
+  }
+}
+
+function killEnemy(e) {
+  e.isAlive = false;
+  e.deathTimer = 600;
+  kills++;
+  player.kills++;
+  player.xp += e.xp;
+  const [gmin, gmax] = e.goldRange;
+  player.gold += Math.floor(gmin + Math.random() * (gmax - gmin));
+
+  // Spawn loot
+  for (const drop of e.drops) {
+    if (Math.random() < drop.chance) spawnLoot(e.x, e.y, drop.id);
+  }
+  // Ouro físico
+  if (Math.random() < 0.7) spawnLoot(e.x + (Math.random()-0.5)*20, e.y + (Math.random()-0.5)*20, 'gold_coin');
+
+  // Partículas de morte
+  spawnDeathParticles(e.x, e.y, e.color);
+  addLog(`💀 ${e.name} eliminado! +${e.xp}xp`, 'ldmg');
+
+  checkLevelUp();
+}
+
+// ── LOOT ──
+function spawnLoot(x, y, itemId) {
+  lootItems.push({x, y, id: itemId, life:20000, bob:Math.random()*Math.PI*2});
+}
+
+function updateLoot(dt) {
+  for (let i = lootItems.length-1; i >= 0; i--) {
+    lootItems[i].life -= dt;
+    lootItems[i].bob += dt * 0.003;
+    if (lootItems[i].life <= 0) lootItems.splice(i,1);
+  }
+}
+
+function collectLoot(loot) {
+  if (loot.id === 'gold_coin') {
+    const g = 1 + Math.floor(Math.random()*5);
+    player.gold += g;
+    addLog(`🪙 +${g} ouro`, '');
+    return;
+  }
+  const item = ITEM_DB[loot.id];
+  if (!item) return;
+
+  if (item.type === 'consumable') {
+    addItemToInventory(loot.id);
+    addLog(`🧪 Coletou ${item.name}`, 'ldrop');
+  } else {
+    // Armas/armaduras: equipa automaticamente se for melhor
+    const curr = item.type==='weapon' ? player.equippedWeapon : player.equippedArmor;
+    const currBonus = curr ? (ITEM_DB[curr].effect.atk || ITEM_DB[curr].effect.def || 0) : 0;
+    const newBonus = item.effect.atk || item.effect.def || 0;
+    addItemToInventory(loot.id);
+    if (newBonus > currBonus) {
+      equipItem(loot.id);
+      addLog(`${item.icon} Equipou ${item.name}! (${item.desc})`, 'ldrop');
+    } else {
+      addLog(`${item.icon} Guardou ${item.name}`, 'ldrop');
+    }
+  }
+}
+
+function addItemToInventory(itemId) {
+  if (player.inventory.length >= 20) {
+    addLog('🎒 Inventário cheio!', ''); return;
+  }
+  player.inventory.push({id: itemId, uid: Date.now()+Math.random()});
+  renderInventory();
+}
+
+function equipItem(itemId) {
+  const item = ITEM_DB[itemId];
+  if (!item) return;
+  if (item.type === 'weapon') {
+    if (player.equippedWeapon) player.atk -= ITEM_DB[player.equippedWeapon].effect.atk || 0;
+    player.equippedWeapon = itemId;
+    player.atk = player.baseAtk + (item.effect.atk || 0);
+  } else if (item.type === 'armor') {
+    if (player.equippedArmor) player.def -= ITEM_DB[player.equippedArmor].effect.def || 0;
+    player.equippedArmor = itemId;
+    player.def = player.baseDef + (item.effect.def || 0);
+  }
+  renderInventory();
+}
+
+function useInventoryItem(idx) {
+  const item = player.inventory[idx];
+  if (!item) return;
+  const db = ITEM_DB[item.id];
+  if (!db) return;
+
+  if (db.type === 'consumable') {
+    const heal = db.effect.hp;
+    player.hp = Math.min(player.maxHp, player.hp + heal);
+    player.inventory.splice(idx, 1);
+    addLog(`🧪 +${heal} HP`, 'lheal');
+    renderInventory();
+  } else if (db.type === 'weapon' || db.type === 'armor') {
+    const currEq = db.type==='weapon' ? player.equippedWeapon : player.equippedArmor;
+    if (currEq === item.id) {
+      // Desequipa
+      if (db.type==='weapon') { player.atk -= db.effect.atk||0; player.equippedWeapon=null; }
+      else                   { player.def -= db.effect.def||0; player.equippedArmor=null; }
+    } else {
+      equipItem(item.id);
+    }
+    renderInventory();
+  }
+}
+
+// ── LEVEL UP ──
+function checkLevelUp() {
+  while (player.xp >= player.xpNext) {
+    player.xp    -= player.xpNext;
+    player.level += 1;
+    player.xpNext = Math.floor(player.xpNext * 1.6);
+
+    const hpG  = player.classId==='warrior' ? 22 : player.classId==='archer' ? 13 : 9;
+    const atkG = player.classId==='mage' ? 5 : 3;
+    const defG = player.classId==='warrior' ? 3 : 1;
+
+    player.maxHp  += hpG;
+    player.hp      = player.maxHp;
+    player.baseAtk += atkG;
+    player.atk = player.baseAtk + (player.equippedWeapon ? (ITEM_DB[player.equippedWeapon].effect.atk||0) : 0);
+    player.baseDef += defG;
+    player.def = player.baseDef + (player.equippedArmor  ? (ITEM_DB[player.equippedArmor ].effect.def||0) : 0);
+    player.mp = player.maxMp;
+
+    // Respawna mais inimigos
+    for (let i=0;i<3;i++) enemies.push(spawnEnemy());
+    if (player.level % 5 === 0) enemies.push(spawnEnemy(true));
+
+    addLog(`⬆ LEVEL ${player.level}! +${hpG}HP +${atkG}ATK`, 'llvl');
+    showLevelUpBanner(player.level);
+  }
+}
+
+function showLevelUpBanner(lv) {
+  const el = document.getElementById('lvl-banner');
+  el.textContent = `⬆ LEVEL ${lv}!`;
+  el.classList.remove('show');
+  void el.offsetWidth; // reflow
+  el.classList.add('show');
+  setTimeout(()=> el.classList.remove('show'), 2500);
+}
+
+// ── SKILL COOLDOWNS ──
+function updateSkillCDs(dt) {
+  for (let i=0;i<3;i++) {
+    player.skillCds[i] = Math.max(0, player.skillCds[i] - dt);
+    const slot = document.getElementById('sk'+i);
+    const cdEl = document.getElementById(`sk${i}-cd`);
+    if (player.skillCds[i] > 0) {
+      slot.className = 'skill-slot on-cd';
+      cdEl.textContent = (player.skillCds[i]/1000).toFixed(1);
+    } else {
+      slot.className = 'skill-slot ready';
+      cdEl.textContent = '';
+    }
+  }
+  // Dash
+  const df = document.getElementById('dash-fill');
+  const di = document.getElementById('dash-indicator');
+  const dashPct = player.dashTimer > 0 ? (1 - player.dashTimer/player.dashMaxCd)*100 : 100;
+  df.style.width = dashPct + '%';
+  di.className = 'ready' ? (player.dashTimer <= 0 ? '' : '') : '';
+  di.style.color = player.dashTimer <= 0 ? 'var(--amber)' : 'var(--text-dim)';
+}
+
+// ── RESPAWN ──
+function updateRespawn(dt) {
+  respawnTimer += dt;
+  if (respawnTimer >= RESPAWN_INTERVAL) {
+    respawnTimer = 0;
+    const alive = enemies.filter(e=>e.isAlive).length;
+    if (alive < 10 + player.level * 2) {
+      for (let i=0;i<3;i++) enemies.push(spawnEnemy());
+    }
+  }
+}
+
+// ── CAMERA ──
+function updateCamera() {
+  const targetX = player.x - W/2;
+  const targetY = player.y - H/2;
+  cam.x += (targetX - cam.x) * 0.12;
+  cam.y += (targetY - cam.y) * 0.12;
+  cam.x = Math.max(0, Math.min(WORLD_W - W, cam.x));
+  cam.y = Math.max(0, Math.min(WORLD_H - H, cam.y));
+}
+
+// ── PARTICLES ──
+function updateParticles(dt) {
+  for (let i = particles.length-1; i >= 0; i--) {
+    const p = particles[i];
+    p.life -= dt;
+    if (p.life <= 0) { particles.splice(i,1); continue; }
+    if (p.vx !== undefined) { p.x += p.vx * dt/1000; p.y += p.vy * dt/1000; }
+    if (p.gravity) p.vy += p.gravity * dt/1000;
+  }
+}
+
+function spawnHitParticles(x, y, color, count=6) {
+  for (let i=0;i<count;i++) {
+    const angle = Math.random()*Math.PI*2;
+    const spd   = 60 + Math.random()*80;
+    particles.push({
+      type:'hit', x, y,
+      vx: Math.cos(angle)*spd, vy: Math.sin(angle)*spd,
+      life: 250+Math.random()*150, maxLife:400,
+      r: 2+Math.random()*3, color, gravity:120
+    });
+  }
+}
+
+function spawnDeathParticles(x, y, color) {
+  for (let i=0;i<16;i++) {
+    const angle = Math.random()*Math.PI*2;
+    const spd   = 50+Math.random()*120;
+    particles.push({
+      type:'death', x, y,
+      vx:Math.cos(angle)*spd, vy:Math.sin(angle)*spd,
+      life:500+Math.random()*300, maxLife:800,
+      r:3+Math.random()*5, color, gravity:80
+    });
+  }
+}
+
+function spawnDmgNumber(x, y, dmg, color) {
+  const el = document.createElement('div');
+  el.className = 'dmg-float';
+  el.style.color = color;
+  el.style.left  = (x - cam.x) + 'px';
+  el.style.top   = (y - cam.y) + 'px';
+  el.textContent = dmg;
+  document.getElementById('screen-game').appendChild(el);
+  setTimeout(()=> el.remove(), 900);
+}
+
+// ─────────────────────────────────────────────────────────
+// § 12. SKILLS — IMPLEMENTAÇÃO
+// ─────────────────────────────────────────────────────────
+
+// ── GUERREIRO ──
+function skillWhirlwind(p, world) {
+  // Dano em área
+  const range = 85;
+  let hit = 0;
+  for (const e of enemies) {
+    if (!e.isAlive) continue;
+    if (Math.hypot(e.x-p.x, e.y-p.y) < range) {
+      const dmg = Math.floor(p.atk * 1.6);
+      applyDamageToEnemy(e, dmg, false);
+      hit++;
+    }
+  }
+  // Visual: anel de partículas
+  for (let i=0;i<24;i++) {
+    const angle = (i/24)*Math.PI*2;
+    particles.push({
+      type:'hit', x:p.x+Math.cos(angle)*range*0.5, y:p.y+Math.sin(angle)*range*0.5,
+      vx:Math.cos(angle)*90, vy:Math.sin(angle)*90,
+      life:300, maxLife:300, r:5, color:'#e67e22', gravity:0
+    });
+  }
+  addLog(`🌀 Redemoinho! Acertou ${hit} inimigos`, 'lskill');
+}
+
+function skillCharge(p, world) {
+  // Investida na direção que olha
+  p.isDashing = true;
+  p.dashDuration = 350;
+  p.dashDirX = p.facing.x;
+  p.dashDirY = p.facing.y;
+  // Dano nos inimigos no caminho
+  for (const e of enemies) {
+    if (!e.isAlive) continue;
+    const d = Math.hypot(e.x-p.x, e.y-p.y);
+    if (d < 120) {
+      const dot = (e.x-p.x)*p.facing.x + (e.y-p.y)*p.facing.y;
+      if (dot > 0) applyDamageToEnemy(e, Math.floor(p.atk*2), true);
+    }
+  }
+  addLog('⚡ Investida!', 'lskill');
+}
+
+function skillQuake(p, world) {
+  const range = 130;
+  for (const e of enemies) {
+    if (!e.isAlive) continue;
+    const d = Math.hypot(e.x-p.x, e.y-p.y);
+    if (d < range) {
+      const dmg = Math.floor(p.atk * (2.5 - d/range));
+      applyDamageToEnemy(e, dmg, false);
+    }
+  }
+  // Ondas visuais
+  for (let ring=0; ring<3; ring++) {
+    setTimeout(()=>{
+      particles.push({type:'explosion', x:p.x, y:p.y, r:40+ring*40, life:400, maxLife:400, color:'#d35400'});
+    }, ring*120);
+  }
+  addLog('💢 Terremoto!', 'lskill');
+}
+
+// ── MAGO ──
+function skillFireball(p, world) {
+  // Dispara bola de fogo em direção ao inimigo mais próximo ou frente
+  const target = getNearestEnemy(p, 300);
+  const tx = target ? target.x : p.x + p.facing.x * 200;
+  const ty = target ? target.y : p.y + p.facing.y * 200;
+  const dmg = Math.floor(p.atk * 2.2);
+  const dx = tx-p.x, dy=ty-p.y, len=Math.hypot(dx,dy);
+  projectiles.push({
+    x:p.x, y:p.y, vx:(dx/len)*300, vy:(dy/len)*300,
+    dmg, color:'#e74c3c', isCrit:false, radius:12,
+    life:2500, aoeRadius:60, piercing:false, targetEnemy:target
+  });
+  addLog('🔥 Bola de Fogo!', 'lskill');
+}
+
+function skillNova(p, world) {
+  const range = 150;
+  const count = 12;
+  for (let i=0;i<count;i++) {
+    const angle = (i/count)*Math.PI*2;
+    const dmg = Math.floor(p.atk * 1.5);
+    projectiles.push({
+      x:p.x, y:p.y,
+      vx:Math.cos(angle)*260, vy:Math.sin(angle)*260,
+      dmg, color:'#9b59b6', isCrit:false, radius:8,
+      life:800, aoeRadius:0, piercing:false, targetEnemy:null
+    });
+  }
+  addLog('💥 Explosão Arcana!', 'lskill');
+}
+
+function skillLightning(p, world) {
+  // Raio que salta entre 3 inimigos próximos
+  const targets = [];
+  const sorted = enemies
+    .filter(e=>e.isAlive)
+    .map(e=>({e, d:Math.hypot(e.x-p.x, e.y-p.y)}))
+    .sort((a,b)=>a.d-b.d)
+    .slice(0,4);
+
+  for (const {e} of sorted) {
+    const dmg = Math.floor(p.atk * (1.8 - targets.length*0.3));
+    applyDamageToEnemy(e, Math.max(dmg,1), true);
+    targets.push(e);
+    // Arco visual
+    particles.push({
+      type:'lightning', x:p.x, y:p.y, tx:e.x, ty:e.y,
+      life:200, maxLife:200, color:'#f0e040'
+    });
+  }
+  addLog(`⚡ Raio! Acertou ${targets.length} alvos`, 'lskill');
+}
+
+// ── ARQUEIRO ──
+function skillSwiftArrow(p, world) {
+  const target = getNearestEnemy(p, 300);
+  const tx = target ? target.x : p.x + p.facing.x * 250;
+  const ty = target ? target.y : p.y + p.facing.y * 250;
+  const dmg = Math.floor(p.atk * 1.6);
+  const dx = tx-p.x, dy=ty-p.y, len=Math.hypot(dx,dy);
+  projectiles.push({
+    x:p.x, y:p.y, vx:(dx/len)*700, vy:(dy/len)*700,
+    dmg, color:'#2ecc71', isCrit:true, radius:5,
+    life:1500, aoeRadius:0, piercing:true, targetEnemy:null
+  });
+  addLog('➡ Flecha Rápida!', 'lskill');
+}
+
+function skillMultishot(p, world) {
+  const count = 5;
+  const spread = 0.45;
+  const baseAngle = Math.atan2(p.facing.y, p.facing.x);
+  const dmg = Math.floor(p.atk * 1.2);
+  for (let i=0;i<count;i++) {
+    const angle = baseAngle + (i-(count-1)/2) * spread;
+    projectiles.push({
+      x:p.x, y:p.y, vx:Math.cos(angle)*420, vy:Math.sin(angle)*420,
+      dmg, color:'#27ae60', isCrit:false, radius:5,
+      life:1200, aoeRadius:0, piercing:false, targetEnemy:null
+    });
+  }
+  addLog('🎯 Multi-Disparo!', 'lskill');
+}
+
+function skillBombArrow(p, world) {
+  const target = getNearestEnemy(p, 250);
+  const tx = target ? target.x : p.x + p.facing.x * 200;
+  const ty = target ? target.y : p.y + p.facing.y * 200;
+  const dmg = Math.floor(p.atk * 1.8);
+  const dx = tx-p.x, dy=ty-p.y, len=Math.hypot(dx,dy);
+  projectiles.push({
+    x:p.x, y:p.y, vx:(dx/len)*360, vy:(dy/len)*360,
+    dmg, color:'#e67e22', isCrit:false, radius:10,
+    life:2000, aoeRadius:80, piercing:false, targetEnemy:target
+  });
+  addLog('💣 Flecha Explosiva!', 'lskill');
+}
+
+function getNearestEnemy(p, maxRange) {
+  let nearest = null, nd = maxRange;
+  for (const e of enemies) {
+    if (!e.isAlive) continue;
+    const d = Math.hypot(e.x-p.x, e.y-p.y);
+    if (d < nd) { nd=d; nearest=e; }
+  }
+  return nearest;
+}
+
+// ─────────────────────────────────────────────────────────
+// § 13. RENDERIZAÇÃO — CANVAS
+// ─────────────────────────────────────────────────────────
+function render() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.save();
+  ctx.translate(-cam.x, -cam.y);
+
+  renderTiles();
+  renderDecor();
+  renderLoot();
+  renderEnemies();
+  renderProjectiles();
+  renderPlayer();
+  renderParticles();
+
+  ctx.restore();
+}
+
+// ── TILES ──
+function renderTiles() {
+  const sx = Math.max(0, Math.floor(cam.x/T));
+  const sy = Math.max(0, Math.floor(cam.y/T));
+  const ex = Math.min(MAP_W, sx + Math.ceil(W/T) + 2);
+  const ey = Math.min(MAP_H, sy + Math.ceil(H/T) + 2);
+
+  for (let y=sy; y<ey; y++) {
+    for (let x=sx; x<ex; x++) {
+      const t = mapTiles[y][x];
+      const colors = TILE_COLOR[t] || TILE_COLOR[0];
+      const ci = ((x*3+y*7) % 3 + 3) % 3;
+      ctx.fillStyle = colors[ci];
+      ctx.fillRect(x*T, y*T, T, T);
+
+      // Bordas sutis
+      if (t !== TILE.WALL && t !== TILE.DEEP_WALL && t !== TILE.WATER) {
+        ctx.strokeStyle = 'rgba(0,0,0,0.18)';
+        ctx.lineWidth = 0.5;
+        ctx.strokeRect(x*T, y*T, T, T);
+      }
+
+      // Wall top face (profundidade)
+      if (t === TILE.WALL) {
+        ctx.fillStyle = 'rgba(255,255,255,0.04)';
+        ctx.fillRect(x*T, y*T, T, 5);
+        // Musgo
+        if ((x+y)%5===0) {
+          ctx.fillStyle = 'rgba(30,50,20,0.3)';
+          ctx.fillRect(x*T+4, y*T, T-8, 3);
+        }
+      }
+
+      // Água shimmer
+      if (t === TILE.WATER) {
+        const wave = Math.sin(Date.now()/600 + x*0.5 + y*0.3) * 0.08 + 0.1;
+        ctx.fillStyle = `rgba(52,152,219,${wave})`;
+        ctx.fillRect(x*T+2, y*T+T*0.4, T-4, 4);
+        const wave2 = Math.sin(Date.now()/800 + x*0.8 + y*0.6) * 0.06 + 0.06;
+        ctx.fillStyle = `rgba(52,152,219,${wave2})`;
+        ctx.fillRect(x*T+6, y*T+T*0.65, T-12, 3);
+      }
+
+      // Grama pontilhada
+      if (t === TILE.GRASS) {
+        ctx.fillStyle = 'rgba(60,100,30,0.18)';
+        for (let gi=0;gi<4;gi++)
+          ctx.fillRect(x*T+4+gi*8, y*T+T-10+(gi%2)*4, 2, 6);
+      }
+
+      // Caminho: pedras
+      if (t === TILE.PATH) {
+        ctx.fillStyle = 'rgba(255,255,255,0.05)';
+        ctx.fillRect(x*T+3, y*T+5, T-6, 8);
+        ctx.fillRect(x*T+5, y*T+18, T-10, 7);
+      }
+    }
+  }
+}
+
+// ── DECORAÇÃO ──
+function renderDecor() {
+  for (const d of mapDecor) {
+    if (d.x < cam.x-T || d.x > cam.x+W+T || d.y < cam.y-T || d.y > cam.y+H+T) continue;
+    if (d.type === 'stone') {
+      ctx.fillStyle = '#2a2620';
+      ctx.beginPath();
+      ctx.ellipse(d.x, d.y, 5, 3, 0, 0, Math.PI*2);
+      ctx.fill();
+      ctx.fillStyle = '#383028';
+      ctx.beginPath();
+      ctx.ellipse(d.x-1, d.y-1, 3, 2, 0, 0, Math.PI*2);
+      ctx.fill();
+    } else if (d.type === 'plant') {
+      ctx.fillStyle = '#1a4010';
+      ctx.fillRect(d.x-1, d.y-6, 2, 7);
+      ctx.fillStyle = '#236018';
+      ctx.beginPath();
+      ctx.ellipse(d.x-4, d.y-5, 5, 3, -0.4, 0, Math.PI*2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(d.x+3, d.y-6, 4, 2.5, 0.4, 0, Math.PI*2);
+      ctx.fill();
+    } else if (d.type === 'torch') {
+      const flicker = Math.sin(Date.now()/80 + d.flicker) * 0.3 + 0.7;
+      // Suporte
+      ctx.fillStyle = '#4a3820';
+      ctx.fillRect(d.x-2, d.y-4, 4, 8);
+      // Chama
+      const grad = ctx.createRadialGradient(d.x, d.y-8, 1, d.x, d.y-8, 10*flicker);
+      grad.addColorStop(0, 'rgba(255,200,50,0.9)');
+      grad.addColorStop(0.4, 'rgba(255,120,20,0.5)');
+      grad.addColorStop(1, 'rgba(255,60,0,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.ellipse(d.x, d.y-8, 8*flicker, 10*flicker, 0, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+}
+
+// ── LOOT NO CHÃO ──
+function renderLoot() {
+  for (const loot of lootItems) {
+    if (loot.x < cam.x-T || loot.x > cam.x+W+T) continue;
+    const bob = Math.sin(loot.bob) * 3;
+
+    if (loot.id === 'gold_coin') {
+      ctx.fillStyle = 'rgba(232,160,32,0.25)';
+      ctx.beginPath(); ctx.arc(loot.x, loot.y+bob, 10, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#e8a020';
+      ctx.beginPath(); ctx.arc(loot.x, loot.y+bob, 6, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#f0c060';
+      ctx.beginPath(); ctx.arc(loot.x-1, loot.y+bob-1, 3, 0, Math.PI*2); ctx.fill();
+    } else {
+      const item = ITEM_DB[loot.id];
+      if (!item) continue;
+      // Brilho
+      ctx.fillStyle = 'rgba(155,89,182,0.2)';
+      ctx.beginPath(); ctx.arc(loot.x, loot.y+bob, 14, 0, Math.PI*2); ctx.fill();
+      ctx.font = '18px serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(item.icon, loot.x, loot.y+bob);
+    }
+  }
+}
+
+// ── RENDERIZAR INIMIGOS ──
+function renderEnemies() {
+  for (const e of enemies) {
+    if (!e.isAlive && e.deathTimer <= 0) continue;
+
+    ctx.save();
+    const alpha = e.isAlive ? 1 : e.deathTimer/600;
+    ctx.globalAlpha = alpha;
+
+    if (!e.isAlive) {
+      // Desintegração
+      ctx.globalAlpha = alpha * 0.7;
+    }
+
+    // Glow ao tomar hit
+    if (e.hitFlash > 0) {
+      ctx.shadowColor = '#fff';
+      ctx.shadowBlur = 12 * (e.hitFlash/150);
+    }
+
+    // Desenha o inimigo via função específica
+    if (e.drawFn) e.drawFn(ctx, e);
+
+    ctx.shadowBlur = 0;
+
+    // Barra de HP
+    if (e.isAlive) {
+      const bw = e.size*2.5, bh=4;
+      const bx = e.x - bw/2, by = e.y - e.size - 12;
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.fillRect(bx-1, by-1, bw+2, bh+2);
+      ctx.fillStyle = '#1a1a1a';
+      ctx.fillRect(bx, by, bw, bh);
+      const pct = e.hp/e.maxHp;
+      ctx.fillStyle = pct > 0.5 ? '#2ecc71' : pct > 0.25 ? '#e67e22' : '#e74c3c';
+      ctx.fillRect(bx, by, bw*pct, bh);
+
+      // Nome do boss
+      if (e.isBoss) {
+        ctx.fillStyle = '#e74c3c';
+        ctx.font = 'bold 10px Raleway, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(e.name, e.x, by - 6);
+      }
+    }
+
+    ctx.restore();
+  }
+}
+
+// ── FUNÇÕES DE DESENHO DOS INIMIGOS ──
+
+function drawSlime(ctx, e) {
+  const pulse = Math.sin(Date.now()/300) * 2;
+  // Corpo gelatinoso
+  ctx.fillStyle = e.hitFlash>0 ? '#fff' : e.color;
+  ctx.beginPath();
+  ctx.ellipse(e.x, e.y + pulse*0.3, e.size + pulse*0.5, e.size*0.8 - pulse*0.2, 0, 0, Math.PI*2);
+  ctx.fill();
+  // Reflexo
+  ctx.fillStyle = 'rgba(255,255,255,0.25)';
+  ctx.beginPath();
+  ctx.ellipse(e.x - e.size*0.25, e.y - e.size*0.2 + pulse*0.3, e.size*0.3, e.size*0.2, -0.4, 0, Math.PI*2);
+  ctx.fill();
+  // Olhinhos
+  ctx.fillStyle = '#000';
+  ctx.beginPath(); ctx.arc(e.x-4, e.y-2+pulse*0.3, 2.5, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(e.x+4, e.y-2+pulse*0.3, 2.5, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(e.x-3.2, e.y-2.8+pulse*0.3, 0.9, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(e.x+4.8, e.y-2.8+pulse*0.3, 0.9, 0, Math.PI*2); ctx.fill();
+}
+
+function drawGoblin(ctx, e) {
+  const t = e.size;
+  // Sombra
+  ctx.fillStyle='rgba(0,0,0,0.3)';
+  ctx.beginPath(); ctx.ellipse(e.x,e.y+t,t*0.9,4,0,0,Math.PI*2); ctx.fill();
+  // Pernas
+  ctx.fillStyle = e.hitFlash>0?'#fff':'#7d5a2a';
+  ctx.fillRect(e.x-t*0.5, e.y+t*0.3, t*0.45, t*0.7);
+  ctx.fillRect(e.x+t*0.05, e.y+t*0.3, t*0.45, t*0.7);
+  // Corpo
+  ctx.fillStyle = e.hitFlash>0?'#fff':e.color;
+  ctx.beginPath();
+  ctx.roundRect(e.x-t*0.55, e.y-t*0.4, t*1.1, t, [4,4,2,2]);
+  ctx.fill();
+  // Cabeça
+  ctx.fillStyle = e.hitFlash>0?'#fff':'#c8963c';
+  ctx.beginPath();
+  ctx.ellipse(e.x, e.y-t*0.7, t*0.65, t*0.6, 0, 0, Math.PI*2);
+  ctx.fill();
+  // Orelhas pontudas
+  ctx.fillStyle='#9a6a20';
+  ctx.beginPath(); ctx.moveTo(e.x-t*0.55,e.y-t*0.8); ctx.lineTo(e.x-t*0.9,e.y-t*1.3); ctx.lineTo(e.x-t*0.3,e.y-t*0.8); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(e.x+t*0.55,e.y-t*0.8); ctx.lineTo(e.x+t*0.9,e.y-t*1.3); ctx.lineTo(e.x+t*0.3,e.y-t*0.8); ctx.fill();
+  // Olhos vermelhos
+  ctx.fillStyle='#e74c3c';
+  ctx.beginPath(); ctx.arc(e.x-t*0.22,e.y-t*0.75,t*0.14,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(e.x+t*0.22,e.y-t*0.75,t*0.14,0,Math.PI*2); ctx.fill();
+  // Arma
+  ctx.strokeStyle='#8a6a30'; ctx.lineWidth=2.5;
+  ctx.beginPath(); ctx.moveTo(e.x+t,e.y-t*0.5); ctx.lineTo(e.x+t,e.y+t*0.5); ctx.stroke();
+  ctx.fillStyle='#aaa'; ctx.fillRect(e.x+t-3,e.y-t*0.7,6,10);
+}
+
+function drawSkeleton(ctx, e) {
+  const t = e.size;
+  const boneC = e.hitFlash>0?'#fff':'#ddd';
+  ctx.fillStyle='rgba(0,0,0,0.25)';
+  ctx.beginPath(); ctx.ellipse(e.x,e.y+t,t*0.8,3,0,0,Math.PI*2); ctx.fill();
+  // Pernas ossos
+  ctx.strokeStyle=boneC; ctx.lineWidth=3; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(e.x-4,e.y+t*0.2); ctx.lineTo(e.x-5,e.y+t); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(e.x+4,e.y+t*0.2); ctx.lineTo(e.x+5,e.y+t); ctx.stroke();
+  // Costelagem
+  ctx.strokeStyle=boneC; ctx.lineWidth=2;
+  for (let i=0;i<3;i++) {
+    ctx.beginPath(); ctx.moveTo(e.x-t*0.45,e.y-t*0.1+i*6); ctx.lineTo(e.x+t*0.45,e.y-t*0.1+i*6); ctx.stroke();
+  }
+  // Espinha
+  ctx.beginPath(); ctx.moveTo(e.x,e.y-t*0.4); ctx.lineTo(e.x,e.y+t*0.2); ctx.stroke();
+  // Braços
+  ctx.beginPath(); ctx.moveTo(e.x-t*0.5,e.y-t*0.3); ctx.lineTo(e.x-t,e.y+t*0.1); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(e.x+t*0.5,e.y-t*0.3); ctx.lineTo(e.x+t,e.y+t*0.1); ctx.stroke();
+  // Crânio
+  ctx.fillStyle=boneC;
+  ctx.beginPath(); ctx.arc(e.x,e.y-t*0.7,t*0.55,0,Math.PI*2); ctx.fill();
+  // Mandíbula
+  ctx.fillStyle='#bbb';
+  ctx.beginPath(); ctx.roundRect(e.x-t*0.3,e.y-t*0.35,t*0.6,t*0.2,[0,0,4,4]); ctx.fill();
+  // Olhos buracos negros
+  ctx.fillStyle='#111';
+  ctx.beginPath(); ctx.ellipse(e.x-t*0.18,e.y-t*0.72,t*0.14,t*0.16,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(e.x+t*0.18,e.y-t*0.72,t*0.14,t*0.16,0,0,Math.PI*2); ctx.fill();
+  // Brilho nos olhos
+  ctx.fillStyle='rgba(100,200,255,0.8)';
+  ctx.beginPath(); ctx.arc(e.x-t*0.18,e.y-t*0.72,t*0.07,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(e.x+t*0.18,e.y-t*0.72,t*0.07,0,Math.PI*2); ctx.fill();
+}
+
+function drawOrc(ctx, e) {
+  const t = e.size;
+  ctx.fillStyle='rgba(0,0,0,0.3)';
+  ctx.beginPath(); ctx.ellipse(e.x,e.y+t,t,5,0,0,Math.PI*2); ctx.fill();
+  // Pernas grossas
+  ctx.fillStyle=e.hitFlash>0?'#fff':'#5a2010';
+  ctx.fillRect(e.x-t*0.5,e.y+t*0.1,t*0.5,t*0.9);
+  ctx.fillRect(e.x,e.y+t*0.1,t*0.5,t*0.9);
+  // Corpo
+  ctx.fillStyle=e.hitFlash>0?'#fff':e.color;
+  ctx.beginPath();
+  ctx.roundRect(e.x-t*0.7,e.y-t*0.5,t*1.4,t,[6,6,4,4]);
+  ctx.fill();
+  // Armadura de ombro
+  ctx.fillStyle='#444';
+  ctx.beginPath(); ctx.arc(e.x-t*0.65,e.y-t*0.45,t*0.35,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(e.x+t*0.65,e.y-t*0.45,t*0.35,0,Math.PI*2); ctx.fill();
+  // Cabeça
+  ctx.fillStyle=e.hitFlash>0?'#fff':'#c05020';
+  ctx.beginPath(); ctx.ellipse(e.x,e.y-t*0.85,t*0.7,t*0.65,0,0,Math.PI*2); ctx.fill();
+  // Presas
+  ctx.fillStyle='#eee';
+  ctx.beginPath(); ctx.moveTo(e.x-t*0.2,e.y-t*0.4); ctx.lineTo(e.x-t*0.15,e.y-t*0.2); ctx.lineTo(e.x-t*0.08,e.y-t*0.4); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(e.x+t*0.08,e.y-t*0.4); ctx.lineTo(e.x+t*0.15,e.y-t*0.2); ctx.lineTo(e.x+t*0.2,e.y-t*0.4); ctx.fill();
+  // Olhos
+  ctx.fillStyle='#f39c12';
+  ctx.beginPath(); ctx.arc(e.x-t*0.28,e.y-t,t*0.17,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(e.x+t*0.28,e.y-t,t*0.17,0,Math.PI*2); ctx.fill();
+  // Machado
+  ctx.strokeStyle='#888'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(e.x+t*0.8,e.y-t); ctx.lineTo(e.x+t*0.8,e.y+t*0.5); ctx.stroke();
+  ctx.fillStyle='#aaa';
+  ctx.beginPath(); ctx.moveTo(e.x+t*0.6,e.y-t*1.1); ctx.lineTo(e.x+t*1.2,e.y-t*0.9); ctx.lineTo(e.x+t*0.9,e.y-t*0.5); ctx.fill();
+}
+
+function drawTroll(ctx, e) {
+  const t = e.size;
+  ctx.fillStyle='rgba(0,0,0,0.4)';
+  ctx.beginPath(); ctx.ellipse(e.x,e.y+t,t*1.1,6,0,0,Math.PI*2); ctx.fill();
+  // Pernas muito grossas
+  ctx.fillStyle=e.hitFlash>0?'#fff':'#5a3a10';
+  ctx.fillRect(e.x-t*0.6,e.y+t*0.2,t*0.6,t);
+  ctx.fillRect(e.x,e.y+t*0.2,t*0.6,t);
+  // Corpo enorme
+  ctx.fillStyle=e.hitFlash>0?'#fff':e.color;
+  ctx.beginPath();
+  ctx.roundRect(e.x-t,e.y-t*0.8,t*2,t*1.3,[8]);
+  ctx.fill();
+  // Braços longos
+  ctx.strokeStyle=e.hitFlash>0?'#fff':'#b04010';
+  ctx.lineWidth=t*0.55; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(e.x-t*0.9,e.y-t*0.6); ctx.lineTo(e.x-t*1.7,e.y+t*0.3); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(e.x+t*0.9,e.y-t*0.6); ctx.lineTo(e.x+t*1.7,e.y+t*0.3); ctx.stroke();
+  // Cabeça
+  ctx.fillStyle=e.hitFlash>0?'#fff':'#c04010';
+  ctx.beginPath(); ctx.ellipse(e.x,e.y-t*1.1,t*0.85,t*0.75,0,0,Math.PI*2); ctx.fill();
+  // Olhos brilhantes
+  ctx.fillStyle='#e74c3c';
+  ctx.beginPath(); ctx.arc(e.x-t*0.3,e.y-t*1.15,t*0.22,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(e.x+t*0.3,e.y-t*1.15,t*0.22,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#ff8080';
+  ctx.beginPath(); ctx.arc(e.x-t*0.3,e.y-t*1.15,t*0.1,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(e.x+t*0.3,e.y-t*1.15,t*0.1,0,Math.PI*2); ctx.fill();
+  // Clava
+  ctx.strokeStyle='#6a4020'; ctx.lineWidth=5;
+  ctx.beginPath(); ctx.moveTo(e.x+t*1.5,e.y-t*0.2); ctx.lineTo(e.x+t*1.7,e.y+t*0.8); ctx.stroke();
+  ctx.fillStyle='#8a5030';
+  ctx.beginPath(); ctx.arc(e.x+t*1.45,e.y-t*0.3,t*0.3,0,Math.PI*2); ctx.fill();
+}
+
+function drawBoss(ctx, e) {
+  const t = e.size;
+  const pulse = Math.sin(Date.now()/200)*0.08+0.92;
+  // Aura
+  const aura = ctx.createRadialGradient(e.x,e.y,t,e.x,e.y,t*3);
+  aura.addColorStop(0,'rgba(192,57,43,0.3)');
+  aura.addColorStop(1,'rgba(192,57,43,0)');
+  ctx.fillStyle=aura;
+  ctx.beginPath(); ctx.arc(e.x,e.y,t*3,0,Math.PI*2); ctx.fill();
+  // Asas
+  ctx.fillStyle=e.hitFlash>0?'rgba(255,255,255,0.4)':'rgba(120,20,0,0.6)';
+  ctx.beginPath();
+  ctx.moveTo(e.x-t,e.y-t*0.5);
+  ctx.bezierCurveTo(e.x-t*3,e.y-t*2, e.x-t*3.5,e.y+t, e.x-t*0.5,e.y+t*0.5);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(e.x+t,e.y-t*0.5);
+  ctx.bezierCurveTo(e.x+t*3,e.y-t*2, e.x+t*3.5,e.y+t, e.x+t*0.5,e.y+t*0.5);
+  ctx.fill();
+  // Corpo escamoso
+  ctx.fillStyle=e.hitFlash>0?'#fff':e.color;
+  ctx.beginPath(); ctx.ellipse(e.x,e.y,t*pulse,t*0.85*pulse,0,0,Math.PI*2); ctx.fill();
+  // Escamas
+  ctx.fillStyle='rgba(0,0,0,0.2)';
+  for (let i=0;i<5;i++) {
+    ctx.beginPath(); ctx.arc(e.x+(i-2)*t*0.35,e.y-t*0.1,t*0.18,Math.PI,Math.PI*2); ctx.fill();
+  }
+  // Cabeça de dragão
+  ctx.fillStyle=e.hitFlash>0?'#fff':'#8b1a1a';
+  ctx.beginPath(); ctx.ellipse(e.x,e.y-t*1.2,t*0.8,t*0.65,0,0,Math.PI*2); ctx.fill();
+  // Chifres
+  ctx.fillStyle='#555';
+  ctx.beginPath(); ctx.moveTo(e.x-t*0.3,e.y-t*1.6); ctx.lineTo(e.x-t*0.6,e.y-t*2.3); ctx.lineTo(e.x-t*0.1,e.y-t*1.6); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(e.x+t*0.3,e.y-t*1.6); ctx.lineTo(e.x+t*0.6,e.y-t*2.3); ctx.lineTo(e.x+t*0.1,e.y-t*1.6); ctx.fill();
+  // Olhos dracônicos
+  ctx.fillStyle='#f0e040';
+  ctx.beginPath(); ctx.ellipse(e.x-t*0.32,e.y-t*1.25,t*0.2,t*0.25,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(e.x+t*0.32,e.y-t*1.25,t*0.2,t*0.25,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#000';
+  ctx.beginPath(); ctx.ellipse(e.x-t*0.32,e.y-t*1.25,t*0.07,t*0.2,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(e.x+t*0.32,e.y-t*1.25,t*0.07,t*0.2,0,0,Math.PI*2); ctx.fill();
+  // Boca com fogo
+  if (Math.sin(Date.now()/150) > 0.3) {
+    ctx.fillStyle='rgba(255,140,0,0.7)';
+    ctx.beginPath(); ctx.ellipse(e.x,e.y-t*0.85,t*0.5,t*0.18,0,0,Math.PI); ctx.fill();
+  }
+}
+
+// ── RENDERIZAR JOGADOR ──
+function renderPlayer() {
+  const p = player;
+  ctx.save();
+
+  // Flash de dano
+  if (p.hitFlash > 0) {
+    ctx.shadowColor='rgba(255,255,255,0.9)';
+    ctx.shadowBlur = 14 * (p.hitFlash/200);
+  }
+
+  // Sombra no chão
+  ctx.fillStyle='rgba(0,0,0,0.3)';
+  ctx.beginPath(); ctx.ellipse(p.x, p.y+p.size*0.7, p.size*0.8, 4, 0, 0, Math.PI*2); ctx.fill();
+
+  if (p.classId === 'warrior') drawWarriorPlayer(ctx, p);
+  else if (p.classId === 'mage') drawMagePlayer(ctx, p);
+  else drawArcherPlayer(ctx, p);
+
+  ctx.shadowBlur=0;
+
+  // Efeito de dash
+  if (p.isDashing) {
+    ctx.globalAlpha=0.35;
+    ctx.fillStyle=p.color;
+    ctx.beginPath(); ctx.ellipse(p.x-p.dashDirX*18, p.y-p.dashDirY*18, p.size*0.9, p.size*0.7, 0, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(p.x-p.dashDirX*36, p.y-p.dashDirY*36, p.size*0.5, p.size*0.4, 0, 0, Math.PI*2); ctx.fill();
+    ctx.globalAlpha=1;
+  }
+
+  ctx.restore();
+}
+
+function drawWarriorPlayer(ctx, p) {
+  const t = p.size || 14;
+  const fx = p.facing.x, fy = p.facing.y;
+  const angle = Math.atan2(fy, fx);
+  ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(angle - Math.PI/2);
+
+  // Capa
+  ctx.fillStyle='rgba(160,30,20,0.7)';
+  ctx.beginPath();
+  ctx.moveTo(0, t*0.2); ctx.lineTo(-t*0.8, t*0.8); ctx.lineTo(t*0.8, t*0.8); ctx.fill();
+
+  // Pernas
+  ctx.fillStyle='#5a3a20';
+  ctx.fillRect(-t*0.45, t*0.2, t*0.42, t*0.7);
+  ctx.fillRect(t*0.03, t*0.2, t*0.42, t*0.7);
+
+  // Corpo/armadura
+  ctx.fillStyle='#888';
+  ctx.beginPath(); ctx.roundRect(-t*0.65,-t*0.5,t*1.3,t,[4,4,2,2]); ctx.fill();
+  // Peitoral
+  ctx.fillStyle='#aaa';
+  ctx.beginPath(); ctx.roundRect(-t*0.5,-t*0.45,t,t*0.7,[3]); ctx.fill();
+  // Cruz decorativa
+  ctx.fillStyle='#e8a020';
+  ctx.fillRect(-t*0.06,-t*0.35,t*0.12,t*0.5);
+  ctx.fillRect(-t*0.25,-t*0.15,t*0.5,t*0.12);
+
+  // Ombros
+  ctx.fillStyle='#999';
+  ctx.beginPath(); ctx.arc(-t*0.65,-t*0.4,t*0.3,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc( t*0.65,-t*0.4,t*0.3,0,Math.PI*2); ctx.fill();
+
+  // Capacete
+  ctx.fillStyle='#777';
+  ctx.beginPath(); ctx.ellipse(0,-t*1,t*0.6,t*0.55,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#999';
+  ctx.fillRect(-t*0.65,-t*1.05,t*1.3,t*0.25);
+  // Viseira
+  ctx.fillStyle='rgba(255,200,50,0.4)';
+  ctx.fillRect(-t*0.25,-t*0.85,t*0.5,t*0.15);
+
+  // Espada (ao lado)
+  ctx.strokeStyle='#ddd'; ctx.lineWidth=3.5; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(t*0.9,-t*0.8); ctx.lineTo(t*0.9,t*0.9); ctx.stroke();
+  // Guarda
+  ctx.strokeStyle='#e8a020'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(t*0.6,-t*0.3); ctx.lineTo(t*1.2,-t*0.3); ctx.stroke();
+  // Cabo
+  ctx.strokeStyle='#7a4020'; ctx.lineWidth=4;
+  ctx.beginPath(); ctx.moveTo(t*0.9,-t*0.3); ctx.lineTo(t*0.9,t*0.2); ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawMagePlayer(ctx, p) {
+  const t = p.size || 14;
+  const angle = Math.atan2(p.facing.y, p.facing.x);
+  ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(angle - Math.PI/2);
+
+  // Manto mágico flutuante
+  ctx.fillStyle='rgba(80,20,120,0.75)';
+  ctx.beginPath();
+  ctx.moveTo(0,t*0.3); ctx.lineTo(-t*0.9,t*1.1); ctx.lineTo(0,t*0.7); ctx.lineTo(t*0.9,t*1.1); ctx.fill();
+
+  // Corpo/manto
+  ctx.fillStyle='#4a1a70';
+  ctx.beginPath(); ctx.roundRect(-t*0.55,-t*0.4,t*1.1,t,[8,8,4,4]); ctx.fill();
+  // Bordado dourado
+  ctx.strokeStyle='#e8a020'; ctx.lineWidth=1.5;
+  ctx.strokeRect(-t*0.4,-t*0.3,t*0.8,t*0.7);
+  // Runa no peito
+  ctx.fillStyle='rgba(155,89,182,0.8)';
+  ctx.beginPath(); ctx.arc(0,-t*0.05,t*0.22,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='rgba(180,150,255,0.9)';
+  ctx.beginPath(); ctx.arc(0,-t*0.05,t*0.12,0,Math.PI*2); ctx.fill();
+
+  // Chapéu de mago
+  ctx.fillStyle='#3a1060';
+  ctx.beginPath();
+  ctx.moveTo(-t*0.6,-t*0.7); ctx.lineTo(t*0.6,-t*0.7);
+  ctx.lineTo(t*0.5,-t*0.85); ctx.lineTo(0,-t*1.9);
+  ctx.lineTo(-t*0.5,-t*0.85); ctx.closePath(); ctx.fill();
+  // Faixa do chapéu
+  ctx.fillStyle='#e8a020';
+  ctx.fillRect(-t*0.6,-t*0.85,t*1.2,t*0.16);
+  // Estrela no chapéu
+  ctx.fillStyle='#f0e040';
+  ctx.font = `${t*0.5}px serif`;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('★',0,-t*1.3);
+
+  // Rosto
+  ctx.fillStyle='#c8a080';
+  ctx.beginPath(); ctx.ellipse(0,-t*0.55,t*0.38,t*0.36,0,0,Math.PI*2); ctx.fill();
+  // Olhos brilhantes
+  ctx.fillStyle='#9b59b6';
+  ctx.beginPath(); ctx.arc(-t*0.15,-t*0.58,t*0.12,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc( t*0.15,-t*0.58,t*0.12,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='rgba(200,150,255,0.9)';
+  ctx.beginPath(); ctx.arc(-t*0.15,-t*0.58,t*0.06,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc( t*0.15,-t*0.58,t*0.06,0,Math.PI*2); ctx.fill();
+
+  // Cajado
+  ctx.strokeStyle='#6a3a10'; ctx.lineWidth=3; ctx.lineCap='round';
+  ctx.beginPath(); ctx.moveTo(-t*0.8,-t*0.8); ctx.lineTo(-t*0.8,t); ctx.stroke();
+  // Orbe no topo do cajado
+  const orbPulse = Math.sin(Date.now()/250)*0.3+0.7;
+  ctx.fillStyle=`rgba(155,89,182,${orbPulse})`;
+  ctx.beginPath(); ctx.arc(-t*0.8,-t*1.0,t*0.3,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle=`rgba(200,150,255,${orbPulse*0.8})`;
+  ctx.beginPath(); ctx.arc(-t*0.8,-t*1.0,t*0.17,0,Math.PI*2); ctx.fill();
+  // Glow do orbe
+  ctx.shadowColor='#9b59b6'; ctx.shadowBlur=10;
+  ctx.beginPath(); ctx.arc(-t*0.8,-t*1.0,t*0.08,0,Math.PI*2); ctx.fill();
+  ctx.shadowBlur=0;
+
+  ctx.restore();
+}
+
+function drawArcherPlayer(ctx, p) {
+  const t = p.size || 14;
+  const angle = Math.atan2(p.facing.y, p.facing.x);
+  ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(angle - Math.PI/2);
+
+  // Capa leve
+  ctx.fillStyle='rgba(20,80,30,0.65)';
+  ctx.beginPath();
+  ctx.moveTo(0,t*0.1); ctx.lineTo(-t*0.7,t*0.9); ctx.lineTo(t*0.7,t*0.9); ctx.fill();
+
+  // Pernas ágeis
+  ctx.fillStyle='#2a4a20';
+  ctx.fillRect(-t*0.4,t*0.1,t*0.38,t*0.8);
+  ctx.fillRect(t*0.02,t*0.1,t*0.38,t*0.8);
+
+  // Colete de couro
+  ctx.fillStyle='#3a5a28';
+  ctx.beginPath(); ctx.roundRect(-t*0.55,-t*0.45,t*1.1,t,[4,4,3,3]); ctx.fill();
+  // Detalhe do colete
+  ctx.strokeStyle='#2ecc71'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(-t*0.3,-t*0.35); ctx.lineTo(-t*0.3,t*0.45); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo( t*0.3,-t*0.35); ctx.lineTo( t*0.3,t*0.45); ctx.stroke();
+  // Aljava nas costas
+  ctx.fillStyle='#8a6030';
+  ctx.fillRect(t*0.45,-t*0.35,t*0.28,t*0.7);
+  // Flechas na aljava
+  ctx.strokeStyle='#c8a060'; ctx.lineWidth=2;
+  for(let i=0;i<3;i++){
+    ctx.beginPath(); ctx.moveTo(t*0.55,-t*0.35+i*5); ctx.lineTo(t*0.62,-t*0.6+i*3); ctx.stroke();
+  }
+
+  // Cabeça com capuz
+  ctx.fillStyle='#2a4520';
+  ctx.beginPath(); ctx.ellipse(0,-t*0.85,t*0.62,t*0.55,0,0,Math.PI*2); ctx.fill();
+  // Rosto
+  ctx.fillStyle='#c8a070';
+  ctx.beginPath(); ctx.ellipse(0,-t*0.85,t*0.38,t*0.36,0,0,Math.PI*2); ctx.fill();
+  // Olhos verdes afiados
+  ctx.fillStyle='#27ae60';
+  ctx.beginPath(); ctx.arc(-t*0.15,-t*0.88,t*0.12,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc( t*0.15,-t*0.88,t*0.12,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#2ecc71';
+  ctx.beginPath(); ctx.arc(-t*0.15,-t*0.88,t*0.06,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc( t*0.15,-t*0.88,t*0.06,0,Math.PI*2); ctx.fill();
+
+  // Arco
+  ctx.strokeStyle='#8a6030'; ctx.lineWidth=3.5; ctx.lineCap='round';
+  ctx.beginPath(); ctx.arc(-t*0.85,0,t*0.85,-Math.PI*0.45,Math.PI*0.45); ctx.stroke();
+  // Corda
+  ctx.strokeStyle='#d4b870'; ctx.lineWidth=1.5;
+  ctx.beginPath();
+  ctx.moveTo(-t*0.85,-t*0.85*Math.sin(Math.PI*0.45));
+  ctx.lineTo(-t*0.1,0);
+  ctx.lineTo(-t*0.85, t*0.85*Math.sin(Math.PI*0.45));
+  ctx.stroke();
+  // Flecha no arco
+  ctx.strokeStyle='#e8c060'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(-t*0.1,0); ctx.lineTo(-t*0.85,0); ctx.stroke();
+  ctx.fillStyle='#e74c3c';
+  ctx.beginPath(); ctx.moveTo(-t*0.85,0); ctx.lineTo(-t*0.95,-t*0.07); ctx.lineTo(-t*0.95,t*0.07); ctx.fill();
+
+  ctx.restore();
+}
+
+// ── RENDERIZAR PROJÉTEIS ──
+function renderProjectiles() {
+  for (const pr of projectiles) {
+    const angle = Math.atan2(pr.vy, pr.vx);
+    ctx.save(); ctx.translate(pr.x, pr.y);
+
+    if (pr.color === '#2ecc71' || pr.color === '#27ae60') {
+      // Flecha
+      ctx.rotate(angle);
+      ctx.strokeStyle=pr.color; ctx.lineWidth=2.5; ctx.lineCap='round';
+      ctx.beginPath(); ctx.moveTo(-12,0); ctx.lineTo(10,0); ctx.stroke();
+      ctx.fillStyle='#e74c3c';
+      ctx.beginPath(); ctx.moveTo(10,0); ctx.lineTo(5,-4); ctx.lineTo(5,4); ctx.fill();
+      // Rastro
+      ctx.globalAlpha=0.3; ctx.strokeStyle=pr.color; ctx.lineWidth=3;
+      ctx.beginPath(); ctx.moveTo(-18,0); ctx.lineTo(-12,0); ctx.stroke();
+    } else if (pr.color === '#e74c3c' || pr.color === '#e67e22') {
+      // Bola de fogo
+      const grd = ctx.createRadialGradient(0,0,0,0,0,pr.radius*1.8);
+      grd.addColorStop(0,'rgba(255,220,100,0.95)');
+      grd.addColorStop(0.4,'rgba(255,120,30,0.8)');
+      grd.addColorStop(1,'rgba(200,50,0,0)');
+      ctx.fillStyle=grd;
+      ctx.beginPath(); ctx.arc(0,0,pr.radius*1.8,0,Math.PI*2); ctx.fill();
+      ctx.shadowColor='#e74c3c'; ctx.shadowBlur=12;
+      ctx.fillStyle='#fff9'; ctx.beginPath(); ctx.arc(-pr.radius*0.3,-pr.radius*0.3,pr.radius*0.4,0,Math.PI*2); ctx.fill();
+    } else if (pr.color === '#9b59b6') {
+      // Orbe arcano
+      const grd = ctx.createRadialGradient(0,0,0,0,0,pr.radius*2);
+      grd.addColorStop(0,'rgba(200,150,255,0.9)');
+      grd.addColorStop(0.5,'rgba(155,89,182,0.6)');
+      grd.addColorStop(1,'rgba(100,30,180,0)');
+      ctx.fillStyle=grd;
+      ctx.beginPath(); ctx.arc(0,0,pr.radius*2,0,Math.PI*2); ctx.fill();
+    } else if (pr.color === '#f0e040') {
+      // Raio
+      ctx.strokeStyle='rgba(240,224,64,0.7)'; ctx.lineWidth=pr.radius;
+      ctx.shadowColor='#f0e040'; ctx.shadowBlur=8;
+      ctx.beginPath(); ctx.moveTo(-16,0); ctx.lineTo(16,0); ctx.stroke();
+    } else {
+      // Genérico
+      ctx.fillStyle=pr.color;
+      ctx.beginPath(); ctx.arc(0,0,pr.radius,0,Math.PI*2); ctx.fill();
+    }
+
+    ctx.restore();
+  }
+}
+
+// ── RENDERIZAR PARTÍCULAS ──
+function renderParticles() {
+  for (const p of particles) {
+    const a = p.life / p.maxLife;
+    ctx.globalAlpha = a;
+
+    if (p.type === 'hit' || p.type === 'death') {
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * a + 0.5, 0, Math.PI*2); ctx.fill();
+    } else if (p.type === 'explosion') {
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = 2.5 * a;
+      ctx.shadowColor = p.color; ctx.shadowBlur = 8;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 - a * 0.6), 0, Math.PI*2); ctx.stroke();
+      ctx.shadowBlur = 0;
+    } else if (p.type === 'lightning') {
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = 2 * a;
+      ctx.shadowColor = p.color; ctx.shadowBlur = 6;
+      // Linha em zigzag
+      const steps = 6;
+      ctx.beginPath();
+      for (let i=0;i<=steps;i++) {
+        const t2 = i/steps;
+        const mx = p.x + (p.tx-p.x)*t2 + (i%2===0?6:-6)*a;
+        const my = p.y + (p.ty-p.y)*t2 + (i%2===0?-4:4)*a;
+        i===0 ? ctx.moveTo(mx,my) : ctx.lineTo(mx,my);
+      }
+      ctx.stroke(); ctx.shadowBlur=0;
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+
+// ── MINIMAP ──
+function updateMinimapCanvas() {
+  const mw=120, mh=90;
+  mmCtx.fillStyle='rgba(0,0,0,0.85)';
+  mmCtx.fillRect(0,0,mw,mh);
+
+  const sx = mw/WORLD_W, sy = mh/WORLD_H;
+
+  // Tiles
+  for (let y=0;y<MAP_H;y++) {
+    for (let x=0;x<MAP_W;x++) {
+      const t = mapTiles[y][x];
+      if (t===TILE.WALL||t===TILE.DEEP_WALL) continue;
+      mmCtx.fillStyle = t===TILE.WATER?'#0a1420': t===TILE.GRASS?'#1a2a10':'#2a2818';
+      mmCtx.fillRect(x*T*sx, y*T*sy, T*sx+0.5, T*sy+0.5);
+    }
+  }
+
+  // Inimigos
+  mmCtx.fillStyle='#e74c3c';
+  for (const e of enemies) {
+    if (!e.isAlive) continue;
+    mmCtx.fillRect(e.x*sx-1, e.y*sy-1, 2, 2);
+  }
+
+  // Loot
+  mmCtx.fillStyle='#e8a020';
+  for (const l of lootItems) {
+    mmCtx.fillRect(l.x*sx-1, l.y*sy-1, 2, 2);
+  }
+
+  // Jogador
+  mmCtx.fillStyle='#fff';
+  mmCtx.fillRect(player.x*sx-2, player.y*sy-2, 4, 4);
+
+  // Borda da câmera
+  mmCtx.strokeStyle='rgba(255,255,255,0.2)';
+  mmCtx.lineWidth=1;
+  mmCtx.strokeRect(cam.x*sx, cam.y*sy, W*sx, H*sy);
+}
+
+// ─────────────────────────────────────────────────────────
+// § 14. PREVIEW DOS PERSONAGENS NA TELA DE SELEÇÃO
+// ─────────────────────────────────────────────────────────
+function drawClassPreviews() {
+  function drawPreview(id, drawFn) {
+    const cv = document.getElementById('prev-'+id);
+    const cx = cv.getContext('2d');
+    cx.clearRect(0,0,80,100);
+    // Glow de fundo
+    const grd = cx.createRadialGradient(40,55,5,40,55,35);
+    const colors = {warrior:'rgba(230,126,34,0.3)',mage:'rgba(142,68,173,0.3)',archer:'rgba(39,174,96,0.3)'};
+    grd.addColorStop(0,colors[id]);
+    grd.addColorStop(1,'rgba(0,0,0,0)');
+    cx.fillStyle=grd;
+    cx.fillRect(0,0,80,100);
+    drawFn(cx, {x:40,y:62,size:16,facing:{x:0,y:-1},hitFlash:0,
+      classId:id,color:CLASS_DEF[id].color,isDashing:false});
+  }
+  drawPreview('warrior', drawWarriorPlayer);
+  drawPreview('mage',    drawMagePlayer);
+  drawPreview('archer',  drawArcherPlayer);
+  // Animação de preview
+  function animatePreview() {
+    drawPreview('warrior', drawWarriorPlayer);
+    drawPreview('mage',    drawMagePlayer);
+    drawPreview('archer',  drawArcherPlayer);
+    requestAnimationFrame(animatePreview);
+  }
+  animatePreview();
+}
+
+// ─────────────────────────────────────────────────────────
+// § 15. HUD UPDATE
+// ─────────────────────────────────────────────────────────
+function updateHUD() {
+  const p = player;
+  const setBar = (id, val, max) => {
+    document.getElementById(id).style.width = Math.max(0, val/max*100)+'%';
+  };
+  document.getElementById('hud-hp').textContent  = Math.ceil(p.hp);
+  document.getElementById('hud-mhp').textContent = p.maxHp;
+  document.getElementById('hud-mp').textContent  = Math.ceil(p.mp);
+  document.getElementById('hud-mmp').textContent = p.maxMp;
+  document.getElementById('hud-xp').textContent  = p.xp;
+  document.getElementById('hud-xpn').textContent = p.xpNext;
+  document.getElementById('hud-lvl').textContent = p.level;
+  document.getElementById('hud-gold').textContent= p.gold;
+  document.getElementById('hud-kills').textContent= kills;
+  document.getElementById('hud-atk').textContent = p.atk;
+  document.getElementById('hud-def').textContent = p.def;
+  setBar('bar-hp', p.hp, p.maxHp);
+  setBar('bar-mp', p.mp, p.maxMp);
+  setBar('bar-xp', p.xp, p.xpNext);
+}
+
+function renderSkillsHUD() {
+  const p = player;
+  p.skills.forEach((sk,i) => {
+    document.getElementById(`sk${i}-icon`).textContent = sk.icon;
+    document.getElementById(`sk${i}-name`).textContent = sk.name;
+  });
+}
+
+function renderInventory() {
+  const grid = document.getElementById('inv-grid');
+  grid.innerHTML = '';
+  const max = 15;
+  for (let i=0;i<max;i++) {
+    const cell = document.createElement('div');
+    cell.className = 'inv-cell';
+    const item = player.inventory[i];
+    if (item) {
+      const db = ITEM_DB[item.id];
+      if (db) {
+        cell.textContent = db.icon;
+        const isEq = (db.type==='weapon'&&player.equippedWeapon===item.id) ||
+                     (db.type==='armor' &&player.equippedArmor ===item.id);
+        if (isEq) cell.classList.add('equipped');
+        const badge = document.createElement('span');
+        badge.className='inv-badge';
+        badge.textContent = db.type==='consumable'?'❤':db.type==='weapon'?'⚔':'🛡';
+        cell.appendChild(badge);
+        cell.title = `${db.name}: ${db.desc}`;
+        cell.onclick = () => useInventoryItem(i);
+      }
+    }
+    grid.appendChild(cell);
+  }
+}
+
+// ─────────────────────────────────────────────────────────
+// § 16. LOG
+// ─────────────────────────────────────────────────────────
+const logLines = [];
+function addLog(msg, cls='') {
+  logLines.unshift({msg, cls});
+  if (logLines.length > 8) logLines.pop();
+  const container = document.getElementById('log-lines');
+  container.innerHTML = '';
+  for (const l of logLines.slice(0,6)) {
+    const el = document.createElement('div');
+    el.className = 'log-line ' + l.cls;
+    el.textContent = l.msg;
+    container.appendChild(el);
+  }
+}
+
+// ─────────────────────────────────────────────────────────
+// § 17. INPUT — TECLADO
+// ─────────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  keys[e.key] = true;
+  if (gameState !== 'playing') return;
+  const p = player;
+
+  // SHIFT = dash
+  if (e.key === 'Shift' && p.dashTimer <= 0) {
+    let dx = (keys['d']?1:0)-(keys['a']?1:0);
+    let dy = (keys['s']?1:0)-(keys['w']?1:0);
+    if (dx===0&&dy===0) { dx=p.facing.x; dy=p.facing.y; }
+    const len = Math.hypot(dx,dy);
+    if (len>0) {
+      p.isDashing=true; p.dashDuration=200;
+      p.dashDirX=dx/len; p.dashDirY=dy/len;
+      p.dashTimer=p.dashMaxCd;
+    }
+  }
+
+  // Skills Q/E/R
+  const skillMap = {'q':0,'Q':0,'e':1,'E':1,'r':2,'R':2};
+  if (skillMap[e.key] !== undefined) {
+    const si = skillMap[e.key];
+    const sk = p.skills[si];
+    if (p.skillCds[si] <= 0 && p.mp >= sk.mpCost) {
+      p.mp -= sk.mpCost;
+      p.skillCds[si] = sk.cd;
+      sk.use(p, {});
+    }
+  }
+
+  e.preventDefault();
+});
+
+document.addEventListener('keyup', e => { keys[e.key] = false; });
+
+// ─────────────────────────────────────────────────────────
+// § 18. GAME OVER
+// ─────────────────────────────────────────────────────────
+function triggerGameOver() {
+  player.isAlive = false;
+  gameState = 'dead';
+  setTimeout(() => {
+    document.getElementById('screen-gameover').classList.add('active');
+    document.getElementById('go-stats').innerHTML =
+      `Nível ${player.level} &nbsp;·&nbsp; ${kills} eliminados &nbsp;·&nbsp; ${player.gold} 🪙 ouro<br>
+       ${player.name} ${CLASS_DEF[player.classId].className||''} — ${player.classId.toUpperCase()}`;
+  }, 600);
+}
+
+// ─────────────────────────────────────────────────────────
+// § 19. INICIALIZAÇÃO DOS PREVIEWS
+// ─────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  drawClassPreviews();
+});
+</script>
+</body>
+</html>
